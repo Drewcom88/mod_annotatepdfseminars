@@ -14,7 +14,6 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-
 namespace mod_annotatepdfseminars\external;
 
 use core_external\external_api;
@@ -59,10 +58,22 @@ class add_annotation extends external_api {
      * @param string $comment The comment.
      * @return array The new Annotation's id.
      */
-    public static function execute(int $cmid, int $documentid, int $page, array $rects, string $quote,
-            string $comment): array {
-        $params = self::validate_parameters(self::execute_parameters(), compact('cmid', 'documentid', 'page', 'rects',
-            'quote', 'comment'));
+    public static function execute(
+        int $cmid,
+        int $documentid,
+        int $page,
+        array $rects,
+        string $quote,
+        string $comment
+    ): array {
+        $params = self::validate_parameters(self::execute_parameters(), compact(
+            'cmid',
+            'documentid',
+            'page',
+            'rects',
+            'quote',
+            'comment'
+        ));
         [, $cm] = get_course_and_cm_from_cmid($params['cmid'], 'annotatepdfseminars');
         self::validate_context($cm->context);
         require_capability('mod/annotatepdfseminars:view', $cm->context);

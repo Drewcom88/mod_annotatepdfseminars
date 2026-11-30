@@ -120,8 +120,12 @@ final class backup_restore_test extends \advanced_testcase {
         $document = $generator->get_plugin_generator('mod_annotatepdfseminars')->create_document(['cmid' => $cm->id]);
         $student = $generator->create_and_enrol($course, 'student');
         $this->setUser($student);
-        (new \mod_annotatepdfseminars\annotations($cm, $document->id))->add_highlight(2,
-            [['x' => 0.1, 'y' => 0.1, 'width' => 0.5, 'height' => 0.03]], 'The argument', 'Why here?');
+        (new \mod_annotatepdfseminars\annotations($cm, $document->id))->add_highlight(
+            2,
+            [['x' => 0.1, 'y' => 0.1, 'width' => 0.5, 'height' => 0.03]],
+            'The argument',
+            'Why here?'
+        );
         $this->setAdminUser();
         return [$activity->cmid, $student];
     }
@@ -176,8 +180,14 @@ final class backup_restore_test extends \advanced_testcase {
         // A general backup is needed to include user data; keep its folder so it can be restored directly.
         $CFG->keeptempdirectoriesonbackup = true;
         $mode = $userdata ? \backup::MODE_GENERAL : \backup::MODE_IMPORT;
-        $bc = new \backup_controller(\backup::TYPE_1ACTIVITY, $cmid, \backup::FORMAT_MOODLE, \backup::INTERACTIVE_NO,
-            $mode, $USER->id);
+        $bc = new \backup_controller(
+            \backup::TYPE_1ACTIVITY,
+            $cmid,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            $mode,
+            $USER->id
+        );
         if ($userdata) {
             $bc->get_plan()->get_setting('users')->set_value(true);
         }
@@ -185,8 +195,14 @@ final class backup_restore_test extends \advanced_testcase {
         $bc->execute_plan();
         $bc->destroy();
 
-        $rc = new \restore_controller($backupid, $targetcourseid, \backup::INTERACTIVE_NO, $mode, $USER->id,
-            \backup::TARGET_EXISTING_ADDING);
+        $rc = new \restore_controller(
+            $backupid,
+            $targetcourseid,
+            \backup::INTERACTIVE_NO,
+            $mode,
+            $USER->id,
+            \backup::TARGET_EXISTING_ADDING
+        );
         if ($userdata) {
             $rc->get_plan()->get_setting('users')->set_value(true);
         }

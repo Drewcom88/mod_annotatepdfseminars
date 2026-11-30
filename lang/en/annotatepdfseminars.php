@@ -25,14 +25,17 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['adddocument'] = 'Add a Document';
+$string['annotate'] = 'Annotate';
 $string['annotatepdfseminars:addinstance'] = 'Add a new Seminar reading';
 $string['annotatepdfseminars:annotate'] = 'Write annotations';
 $string['annotatepdfseminars:managedocuments'] = 'Add and manage Documents';
 $string['annotatepdfseminars:showasteacher'] = 'Show annotations and replies with a Teacher badge';
 $string['annotatepdfseminars:view'] = 'View Seminar reading';
+$string['annotations'] = 'Annotations';
 $string['backto'] = 'Back to {$a}';
 $string['closed'] = 'This Seminar reading closed on {$a}. Annotations can still be read but no longer added or changed.';
 $string['closeson'] = 'Annotations close on {$a}.';
+$string['comment'] = 'Comment';
 $string['commentrequired'] = 'Write a comment to go with your mark.';
 $string['documentadded'] = 'Added "{$a}".';
 $string['documentcouldnotload'] = 'This Document could not be shown.';
@@ -48,9 +51,11 @@ $string['modulename_help'] = 'A Seminar reading lets the teacher share one or mo
 $string['modulenameplural'] = 'Seminar readings';
 $string['nextpage'] = 'Next page';
 $string['noactivities'] = 'There are no Seminar readings in this course.';
+$string['noannotations'] = 'No one has annotated this Document yet.';
 $string['nodocuments'] = 'There are no Documents yet.';
 $string['notapdf'] = 'Only PDF files can be added as Documents.';
 $string['pagenavigation'] = 'Page navigation';
+$string['pagex'] = 'Page {$a}';
 $string['pagexofy'] = 'Page {$a->page} of {$a->pages}';
 $string['pluginadministration'] = 'Seminar reading administration';
 $string['pluginname'] = 'Seminar reading';
@@ -63,5 +68,7 @@ $string['privacy:metadata:annot:quote'] = 'The text the Annotation highlights.';
 $string['privacy:metadata:annot:timecreated'] = 'When the Annotation was written.';
 $string['privacy:metadata:annot:timemodified'] = 'When the Annotation was last changed.';
 $string['privacy:metadata:annot:userid'] = 'The person who wrote the Annotation.';
+$string['saveannotation'] = 'Save annotation';
+$string['teacherbadge'] = 'Teacher';
 $string['timeclose'] = 'Annotations close on';
 $string['timeclose_help'] = 'After this date everyone can still read the annotations, replies and reactions, but no one can add, edit or delete them. Leave it disabled to keep the Seminar reading open.';

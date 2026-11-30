@@ -17,22 +17,50 @@
 {{!
     @template mod_annotatepdfseminars/viewer
 
-    A Document's pages, one at a time, with page navigation.
+    A Document's pages, one at a time, with its Annotations in a sidebar.
 
     Example context (json):
     {
         "backurl": "https://example.com/mod/annotatepdfseminars/view.php?id=1",
-        "activityname": "Week 3"
+        "activityname": "Week 3",
+        "canannotate": true
     }
 }}
 <div class="mod_annotatepdfseminars-viewer" data-region="viewer">
     <p><a href="{{backurl}}">{{#str}} backto, mod_annotatepdfseminars, {{activityname}} {{/str}}</a></p>
-    <nav class="d-flex align-items-center gap-2 mb-2" aria-label="{{#str}} pagenavigation, mod_annotatepdfseminars {{/str}}">
-        <button type="button" class="btn btn-secondary" data-action="previous" disabled>{{#str}} previouspage, mod_annotatepdfseminars {{/str}}</button>
-        <span data-region="pagestatus" aria-live="polite">{{#str}} loading, mod_annotatepdfseminars {{/str}}</span>
-        <button type="button" class="btn btn-secondary" data-action="next" disabled>{{#str}} nextpage, mod_annotatepdfseminars {{/str}}</button>
-    </nav>
-    <div class="mod_annotatepdfseminars-page border" data-region="page">
-        <canvas data-region="canvas" role="img"></canvas>
+    <div class="row">
+        <div class="col-lg-8">
+            <nav class="mod_annotatepdfseminars-pagenav mb-2" aria-label="{{#str}} pagenavigation, mod_annotatepdfseminars {{/str}}">
+                <button type="button" class="btn btn-secondary" data-action="previous" disabled>{{#str}} previouspage, mod_annotatepdfseminars {{/str}}</button>
+                <span data-region="pagestatus" aria-live="polite">{{#str}} loading, mod_annotatepdfseminars {{/str}}</span>
+                <button type="button" class="btn btn-secondary" data-action="next" disabled>{{#str}} nextpage, mod_annotatepdfseminars {{/str}}</button>
+            </nav>
+            <div class="mod_annotatepdfseminars-page border" data-region="page">
+                <canvas data-region="canvas" role="img"></canvas>
+                <div class="mod_annotatepdfseminars-marks" data-region="marks" aria-hidden="true"></div>
+                <div class="mod_annotatepdfseminars-textlayer" data-region="textlayer"></div>
+                {{#canannotate}}
+                <button type="button" class="btn btn-primary btn-sm mod_annotatepdfseminars-annotatebutton" data-action="annotate" hidden>
+                    {{#str}} annotate, mod_annotatepdfseminars {{/str}}
+                </button>
+                {{/canannotate}}
+            </div>
+        </div>
+        <section class="col-lg-4 mod_annotatepdfseminars-sidebar mt-3 mt-lg-0" role="region"
+                aria-labelledby="mod_annotatepdfseminars-annotations-heading">
+            <h3 id="mod_annotatepdfseminars-annotations-heading" class="h5">{{#str}} annotations, mod_annotatepdfseminars {{/str}}</h3>
+            {{#canannotate}}
+            <form class="card card-body mb-3" data-region="annotationform" hidden>
+                <blockquote class="mod_annotatepdfseminars-quote small" data-region="formquote"></blockquote>
+                <label for="mod_annotatepdfseminars-comment">{{#str}} comment, mod_annotatepdfseminars {{/str}}</label>
+                <textarea id="mod_annotatepdfseminars-comment" class="form-control mb-2" rows="3" data-region="comment"></textarea>
+                <div class="mod_annotatepdfseminars-actions">
+                    <button type="submit" class="btn btn-primary" data-action="save" disabled>{{#str}} saveannotation, mod_annotatepdfseminars {{/str}}</button>
+                    <button type="button" class="btn btn-secondary" data-action="cancel">{{#str}} cancel {{/str}}</button>
+                </div>
+            </form>
+            {{/canannotate}}
+            <div data-region="annotations" aria-live="polite"></div>
+        </section>
     </div>
 </div>

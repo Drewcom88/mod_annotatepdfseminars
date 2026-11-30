@@ -14,7 +14,6 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-
 namespace mod_annotatepdfseminars\privacy;
 
 use core_privacy\local\metadata\collection;
@@ -36,7 +35,6 @@ class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\plugin\provider {
-
     /** @var string Joins an Annotation to its Activity's course module context. */
     private const FROM = "FROM {annotatepdfseminars_annot} a
                           JOIN {annotatepdfseminars_document} d ON d.id = a.documentid
@@ -70,8 +68,10 @@ class provider implements
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
         $contextlist = new contextlist();
-        $contextlist->add_from_sql("SELECT DISTINCT ctx.id " . self::FROM . " WHERE a.userid = :userid",
-            ['contextlevel' => CONTEXT_MODULE, 'userid' => $userid]);
+        $contextlist->add_from_sql(
+            "SELECT DISTINCT ctx.id " . self::FROM . " WHERE a.userid = :userid",
+            ['contextlevel' => CONTEXT_MODULE, 'userid' => $userid]
+        );
         return $contextlist;
     }
 
@@ -85,8 +85,11 @@ class provider implements
         if (!$context instanceof \context_module) {
             return;
         }
-        $userlist->add_from_sql('userid', "SELECT a.userid " . self::FROM . " WHERE ctx.id = :contextid",
-            ['contextlevel' => CONTEXT_MODULE, 'contextid' => $context->id]);
+        $userlist->add_from_sql(
+            'userid',
+            "SELECT a.userid " . self::FROM . " WHERE ctx.id = :contextid",
+            ['contextlevel' => CONTEXT_MODULE, 'contextid' => $context->id]
+        );
     }
 
     /**
@@ -117,8 +120,10 @@ class provider implements
                 'timecreated' => transform::datetime($record->timecreated),
                 'timemodified' => transform::datetime($record->timemodified),
             ], $records));
-            writer::with_context($context)->export_data([get_string('privacy:annotations', 'annotatepdfseminars')],
-                (object) ['annotations' => $annotations]);
+            writer::with_context($context)->export_data(
+                [get_string('privacy:annotations', 'annotatepdfseminars')],
+                (object) ['annotations' => $annotations]
+            );
         }
     }
 

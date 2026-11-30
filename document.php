@@ -50,11 +50,14 @@ if (!$pdfurl) {
     echo $OUTPUT->render_from_template('mod_annotatepdfseminars/viewer', [
         'backurl' => (new moodle_url('/mod/annotatepdfseminars/view.php', ['id' => $cm->id]))->out(false),
         'activityname' => format_string($cm->name, true, ['context' => $context]),
+        'canannotate' => has_capability('mod/annotatepdfseminars:annotate', $context),
     ]);
     // PDF.js's UMD build defines itself as a named RequireJS module; tell RequireJS where to find it.
     $pdfjs = (new moodle_url('/mod/annotatepdfseminars/thirdparty/pdfjs/pdf.min'))->out(false);
     $PAGE->requires->js_amd_inline('require.config({paths: {"pdfjs-dist/build/pdf": ' . json_encode($pdfjs) . '}});');
     $PAGE->requires->js_call_amd('mod_annotatepdfseminars/viewer', 'init', [
+        (int) $cm->id,
+        (int) $document->id,
         $pdfurl->out(false),
         (new moodle_url('/mod/annotatepdfseminars/thirdparty/pdfjs/pdf.worker.min.js'))->out(false),
     ]);

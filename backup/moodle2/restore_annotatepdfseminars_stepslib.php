@@ -37,8 +37,10 @@ class restore_annotatepdfseminars_activity_structure_step extends restore_activi
             new restore_path_element('annotatepdfseminars_document', '/activity/annotatepdfseminars/documents/document'),
         ];
         if ($this->get_setting_value('userinfo')) {
-            $paths[] = new restore_path_element('annotatepdfseminars_annot',
-                '/activity/annotatepdfseminars/documents/document/annotations/annotation');
+            $paths[] = new restore_path_element(
+                'annotatepdfseminars_annot',
+                '/activity/annotatepdfseminars/documents/document/annotations/annotation'
+            );
         }
         return $this->prepare_activity_structure($paths);
     }

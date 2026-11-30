@@ -14,7 +14,6 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-
 namespace mod_annotatepdfseminars\event;
 
 /**
@@ -63,8 +62,10 @@ class annotation_created extends \core\event\base {
      * @return \moodle_url
      */
     public function get_url() {
-        return new \moodle_url('/mod/annotatepdfseminars/document.php',
-            ['id' => $this->contextinstanceid, 'documentid' => $this->other['documentid']]);
+        return new \moodle_url(
+            '/mod/annotatepdfseminars/document.php',
+            ['id' => $this->contextinstanceid, 'documentid' => $this->other['documentid']]
+        );
     }
 
     /**

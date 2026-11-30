@@ -153,8 +153,10 @@ class annotations {
             }
             $rect = ['x' => (float) $rect['x'], 'y' => (float) $rect['y'],
                 'width' => (float) $rect['width'], 'height' => (float) $rect['height']];
-            if ($rect['x'] < 0 || $rect['y'] < 0 || $rect['width'] <= 0 || $rect['height'] <= 0
-                    || $rect['x'] + $rect['width'] > 1 + $tolerance || $rect['y'] + $rect['height'] > 1 + $tolerance) {
+            if (
+                $rect['x'] < 0 || $rect['y'] < 0 || $rect['width'] <= 0 || $rect['height'] <= 0
+                    || $rect['x'] + $rect['width'] > 1 + $tolerance || $rect['y'] + $rect['height'] > 1 + $tolerance
+            ) {
                 throw new \invalid_parameter_exception("A mark's rectangle lies off the page.");
             }
             $clean[] = $rect;

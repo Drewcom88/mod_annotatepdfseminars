@@ -14,7 +14,6 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-
 namespace mod_annotatepdfseminars\event;
 
 use mod_annotatepdfseminars\annotations;
@@ -39,8 +38,12 @@ final class events_test extends \advanced_testcase {
         $this->setUser($student);
 
         $sink = $this->redirectEvents();
-        $id = (new annotations($cm, $document->id))->add_highlight(1,
-            [['x' => 0.1, 'y' => 0.1, 'width' => 0.5, 'height' => 0.03]], 'Week three', 'A comment');
+        $id = (new annotations($cm, $document->id))->add_highlight(
+            1,
+            [['x' => 0.1, 'y' => 0.1, 'width' => 0.5, 'height' => 0.03]],
+            'Week three',
+            'A comment'
+        );
         $events = $sink->get_events();
         $sink->close();
 
@@ -52,7 +55,9 @@ final class events_test extends \advanced_testcase {
         $this->assertEquals($cm->context, $event->get_context());
         $this->assertEquals($document->id, $event->other['documentid']);
         $this->assertNotEmpty($event->get_description());
-        $this->assertEquals(new \moodle_url('/mod/annotatepdfseminars/document.php',
-            ['id' => $cm->id, 'documentid' => $document->id]), $event->get_url());
+        $this->assertEquals(new \moodle_url(
+            '/mod/annotatepdfseminars/document.php',
+            ['id' => $cm->id, 'documentid' => $document->id]
+        ), $event->get_url());
     }
 }

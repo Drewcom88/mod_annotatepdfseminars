@@ -4,7 +4,9 @@
 
 A Moodle activity in which a teacher sets one or more PDF readings and students annotate them before a seminar, discussing passages with each other in the margin.
 
-> **Status: early development.** Teachers can add PDF Documents, and everyone can read them page by page. Annotations, replies and reactions are coming in the next versions.
+> **Status: early development.** Teachers can add PDF Documents; everyone can read them page by page, highlight passages and comment on them. Area annotations, replies and reactions are coming in the next versions.
+
+![Highlights and their comments beside a Document](docs/screenshots/highlights.png)
 
 ## Planned features
 

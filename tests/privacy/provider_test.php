@@ -14,7 +14,6 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-
 namespace mod_annotatepdfseminars\privacy;
 
 use core_privacy\local\request\approved_contextlist;
@@ -70,8 +69,12 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     private function annotate_as_new_student(string $comment): \stdClass {
         $student = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
         $this->setUser($student);
-        (new annotations($this->cm, $this->document->id))->add_highlight(1,
-            [['x' => 0.1, 'y' => 0.1, 'width' => 0.5, 'height' => 0.03]], 'Week three', $comment);
+        (new annotations($this->cm, $this->document->id))->add_highlight(
+            1,
+            [['x' => 0.1, 'y' => 0.1, 'width' => 0.5, 'height' => 0.03]],
+            'Week three',
+            $comment
+        );
         return $student;
     }
 

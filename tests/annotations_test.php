@@ -150,6 +150,8 @@ final class annotations_test extends \advanced_testcase {
     }
 
     /**
+     * Each kind of invalid Highlight is refused.
+     *
      * @dataProvider invalid_highlights
      * @param int $page The page.
      * @param array $rects The rectangles.

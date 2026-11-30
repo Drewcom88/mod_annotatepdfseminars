@@ -14,7 +14,6 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-
 namespace mod_annotatepdfseminars\external;
 
 use core_external\external_api;
@@ -67,8 +66,10 @@ final class annotations_external_test extends \advanced_testcase {
         $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
 
         $added = $this->add($this->activity->cmid, $this->document->id);
-        $result = external_api::clean_returnvalue(get_annotations::execute_returns(),
-            get_annotations::execute($this->activity->cmid, $this->document->id));
+        $result = external_api::clean_returnvalue(
+            get_annotations::execute_returns(),
+            get_annotations::execute($this->activity->cmid, $this->document->id)
+        );
 
         $this->assertCount(1, $result['annotations']);
         $this->assertSame($added['id'], $result['annotations'][0]['id']);

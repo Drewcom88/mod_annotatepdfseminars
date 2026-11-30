@@ -1,0 +1,96 @@
+/* The page: the rendered canvas, with the Annotations' marks and the selectable text layered over it. */
+.mod_annotatepdfseminars-page {
+    position: relative;
+    max-width: 100%;
+    background: #fff;
+}
+
+.mod_annotatepdfseminars-page canvas {
+    display: block;
+}
+
+.mod_annotatepdfseminars-marks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.mod_annotatepdfseminars-mark {
+    position: absolute;
+    background-color: rgba(255, 193, 7, .3);
+    border-radius: 2px;
+}
+
+.mod_annotatepdfseminars-mark-own {
+    background-color: rgba(255, 193, 7, .55);
+}
+
+/* PDF.js's text layer: invisible text positioned over the canvas so it can be selected. */
+.mod_annotatepdfseminars-textlayer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    line-height: 1;
+    text-align: initial;
+    text-size-adjust: none;
+    forced-color-adjust: none;
+    transform-origin: 0 0;
+    z-index: 2;
+}
+
+.mod_annotatepdfseminars-textlayer span,
+.mod_annotatepdfseminars-textlayer br {
+    color: transparent;
+    position: absolute;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0% 0%;
+}
+
+.mod_annotatepdfseminars-textlayer span.markedContent {
+    top: 0;
+    height: 0;
+}
+
+.mod_annotatepdfseminars-textlayer ::selection {
+    background: rgba(0, 85, 204, .25);
+}
+
+.mod_annotatepdfseminars-annotatebutton {
+    position: absolute;
+    z-index: 3;
+    transform: translate(-100%, 4px);
+}
+
+.mod_annotatepdfseminars-quote {
+    border-left: 3px solid rgba(255, 193, 7, .8);
+    padding-left: .5rem;
+    font-style: italic;
+}
+
+.mod_annotatepdfseminars-own {
+    border-color: rgba(255, 193, 7, .8);
+}
+
+.mod_annotatepdfseminars-comment p:last-child {
+    margin-bottom: 0;
+}
+
+/* Spacing written here rather than with utility classes, which differ between Bootstrap 4 (Moodle 4.5) and 5. */
+.mod_annotatepdfseminars-pagenav,
+.mod_annotatepdfseminars-actions,
+.mod_annotatepdfseminars-byline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.mod_annotatepdfseminars-byline {
+    gap: .25rem;
+}
+
+.mod_annotatepdfseminars-pagelabel {
+    margin-left: auto;
+}
