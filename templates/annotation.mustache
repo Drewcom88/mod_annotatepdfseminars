@@ -17,7 +17,7 @@
 {{!
     @template mod_annotatepdfseminars/annotation
 
-    One Annotation in the viewer's sidebar.
+    One Annotation in the viewer's sidebar, followed by its thread of Replies.
 
     Example context (json):
     {
@@ -28,11 +28,17 @@
         "isteacher": true,
         "isarea": false,
         "quote": "Week three reading",
-        "commenthtml": "<p>Why does the author start here?</p>"
+        "commenthtml": "<p>Why does the author start here?</p>",
+        "canreply": true,
+        "hasreplies": true,
+        "replies": [
+            {"id": 5, "depth": 1, "indent": 1, "author": "Sam Student", "isown": true, "isteacher": false,
+             "replyto": "", "commenthtml": "<p>Because of the title.</p>"}
+        ]
     }
 }}
 <div class="card mb-2{{#isown}} mod_annotatepdfseminars-own{{/isown}}" data-region="annotation" data-id="{{id}}">
-    <div class="card-body p-2">
+    <div class="card-body p-2" data-region="annotationbody">
         <div class="mod_annotatepdfseminars-byline small">
             <strong data-region="author">{{author}}</strong>
             {{#isarea}}<span class="badge bg-light text-dark border">{{#str}} area, mod_annotatepdfseminars {{/str}}</span>{{/isarea}}
@@ -42,5 +48,28 @@
         </div>
         {{#quote}}<blockquote class="mod_annotatepdfseminars-quote small mb-1">{{quote}}</blockquote>{{/quote}}
         <div class="mod_annotatepdfseminars-comment">{{{commenthtml}}}</div>
+        {{#canreply}}
+        <button type="button" class="btn btn-link btn-sm p-0" data-action="reply" data-annotationid="{{id}}" data-parentid="0">{{#str}} reply, mod_annotatepdfseminars {{/str}}</button>
+        {{/canreply}}
     </div>
+    {{#hasreplies}}
+    <ol class="list-unstyled mb-0 px-2 pb-2" data-region="replies">
+        {{#replies}}
+        <li class="mod_annotatepdfseminars-reply mod_annotatepdfseminars-indent-{{indent}}{{#isown}} mod_annotatepdfseminars-own{{/isown}}"
+                data-region="reply" data-id="{{id}}" data-depth="{{depth}}">
+            <div class="small" data-region="replybody">
+                <div class="mod_annotatepdfseminars-byline">
+                    <strong data-region="author">{{author}}</strong>
+                    {{#isteacher}}<span class="badge bg-primary text-white">{{#str}} teacherbadge, mod_annotatepdfseminars {{/str}}</span>{{/isteacher}}
+                    {{#replyto}}<span class="text-muted">{{#str}} replyingto, mod_annotatepdfseminars, {{replyto}} {{/str}}</span>{{/replyto}}
+                </div>
+                <div class="mod_annotatepdfseminars-comment">{{{commenthtml}}}</div>
+                {{#canreply}}
+                <button type="button" class="btn btn-link btn-sm p-0" data-action="reply" data-annotationid="{{annotationid}}" data-parentid="{{id}}">{{#str}} reply, mod_annotatepdfseminars {{/str}}</button>
+                {{/canreply}}
+            </div>
+        </li>
+        {{/replies}}
+    </ol>
+    {{/hasreplies}}
 </div>

@@ -115,12 +115,18 @@ final class annotations_external_test extends \advanced_testcase {
         $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
         $annotation = $this->add($this->activity->cmid, $this->document->id);
 
-        $first = external_api::clean_returnvalue(add_reply::execute_returns(),
-            add_reply::execute($this->activity->cmid, $annotation['id'], 'Because of the title.', 0));
-        external_api::clean_returnvalue(add_reply::execute_returns(),
-            add_reply::execute($this->activity->cmid, $annotation['id'], 'Which title?', $first['id']));
-        $result = external_api::clean_returnvalue(get_annotations::execute_returns(),
-            get_annotations::execute($this->activity->cmid, $this->document->id));
+        $first = external_api::clean_returnvalue(
+            add_reply::execute_returns(),
+            add_reply::execute($this->activity->cmid, $annotation['id'], 'Because of the title.', 0)
+        );
+        external_api::clean_returnvalue(
+            add_reply::execute_returns(),
+            add_reply::execute($this->activity->cmid, $annotation['id'], 'Which title?', $first['id'])
+        );
+        $result = external_api::clean_returnvalue(
+            get_annotations::execute_returns(),
+            get_annotations::execute($this->activity->cmid, $this->document->id)
+        );
 
         $replies = $result['annotations'][0]['replies'];
         $this->assertSame([1, 2], array_column($replies, 'depth'));

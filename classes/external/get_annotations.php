@@ -96,8 +96,11 @@ class get_annotations extends external_api {
                 'commenthtml' => new external_value(PARAM_RAW, 'The comment, as HTML'),
                 'replies' => new external_multiple_structure(new external_single_structure([
                     'id' => new external_value(PARAM_INT, 'The Reply\'s id'),
-                    'parentid' => new external_value(PARAM_INT, 'The Reply it responds to; null for the Annotation',
-                        VALUE_OPTIONAL),
+                    'parentid' => new external_value(
+                        PARAM_INT,
+                        'The Reply it responds to; null for the Annotation',
+                        VALUE_OPTIONAL
+                    ),
                     'depth' => new external_value(PARAM_INT, 'Nesting depth: 1 for a Reply to the Annotation'),
                     'author' => new external_value(PARAM_TEXT, 'The author\'s full name'),
                     'isown' => new external_value(PARAM_BOOL, 'Whether the current user wrote it'),

@@ -8,6 +8,7 @@
 - Anyone in the activity highlights a passage and comments on it; everyone sees the marks and a sidebar of Annotations under their authors' names, with a Teacher badge for teachers (new `annotate` and `showasteacher` capabilities).
 - Anyone can also mark an Area: a box drawn on a page with the mouse, or moved and resized with the keyboard, for figures, tables and scanned pages.
 - The sidebar lists Annotations by page in reading order and follows the page being read; a switch lists the newest first, and each entry can turn to its page and point out its mark.
-- Annotations are covered by the Privacy API, logged as events, and included in backups with user data.
+- Anyone can reply to an Annotation or to a Reply; threads nest without limit, indenting up to three levels, and teachers' replies carry the Teacher badge.
+- Annotations and Replies are covered by the Privacy API, logged as events, and included in backups with user data.
 - Backup and restore, and view events.
 - Supports Moodle 4.5 to 5.3.

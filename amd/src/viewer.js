@@ -25,7 +25,7 @@
 import {getString} from 'core/str';
 import Notification from 'core/notification';
 import Templates from 'core/templates';
-import {addAnnotation, getAnnotations} from 'mod_annotatepdfseminars/repository';
+import {addAnnotation, addReply, getAnnotations} from 'mod_annotatepdfseminars/repository';
 import AreaDrawer from 'mod_annotatepdfseminars/areadrawer';
 
 /** The module name PDF.js's UMD build defines itself under; its path is configured by document.php. */
@@ -132,7 +132,18 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
      * List the Annotations in the sidebar: by page in reading order, or newest first.
      */
     const renderList = async() => {
-        const entries = annotations.map(a => ({...a, isarea: a.kind === 'area'}));
+        const canreply = Boolean(annotateButton);
+        const entries = annotations.map(a => {
+            const authors = new Map(a.replies.map(r => [r.id, r.author]));
+            const replies = a.replies.map(r => ({
+                ...r,
+                annotationid: a.id,
+                canreply,
+                indent: Math.min(r.depth, 3),
+                replyto: r.depth > 1 ? authors.get(r.parentid) : '',
+            }));
+            return {...a, isarea: a.kind === 'area', canreply, replies, hasreplies: replies.length > 0};
+        });
         const groups = [];
         for (const entry of entries) {
             const last = groups[groups.length - 1];
@@ -289,6 +300,50 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
     }
 
     newestFirst.addEventListener('change', () => renderList().catch(Notification.exception));
+
+    /**
+     * Show the reply form beneath an Annotation or Reply, replacing any other reply form.
+     *
+     * @param {HTMLElement} button The Reply button that was pressed.
+     */
+    const openReplyForm = async(button) => {
+        list.querySelector('[data-region="replyform"]')?.remove();
+        const {html, js} = await Templates.renderForPromise('mod_annotatepdfseminars/replyform', {
+            annotationid: button.dataset.annotationid,
+            parentid: button.dataset.parentid,
+        });
+        const [replyForm] = Templates.appendNodeContents(button.parentElement, html, js);
+        const text = replyForm.querySelector('[data-region="replycomment"]');
+        const post = replyForm.querySelector('[data-action="postreply"]');
+        text.addEventListener('input', () => {
+            post.disabled = text.value.trim() === '';
+        });
+        replyForm.querySelector('[data-action="cancelreply"]').addEventListener('click', () => {
+            replyForm.remove();
+            button.focus();
+        });
+        replyForm.addEventListener('submit', async(e) => {
+            e.preventDefault();
+            if (text.value.trim() === '') {
+                return;
+            }
+            post.disabled = true;
+            try {
+                await addReply(cmid, Number(replyForm.dataset.annotationid), text.value, Number(replyForm.dataset.parentid));
+                await refreshAnnotations();
+            } catch (error) {
+                post.disabled = false;
+                Notification.exception(error);
+            }
+        });
+        text.focus();
+    };
+    list.addEventListener('click', e => {
+        const button = e.target.closest('[data-action="reply"]');
+        if (button) {
+            openReplyForm(button).catch(Notification.exception);
+        }
+    });
     list.addEventListener('click', e => {
         const button = e.target.closest('[data-action="showannotation"]');
         if (!button) {

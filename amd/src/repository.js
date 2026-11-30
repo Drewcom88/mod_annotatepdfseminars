@@ -60,3 +60,17 @@ export const addAnnotation = (cmid, documentid, annotation) => fetchMany([{
         comment: annotation.comment,
     },
 }])[0];
+
+/**
+ * Reply to an Annotation, or to a Reply in its thread.
+ *
+ * @param {number} cmid The Activity's course module id.
+ * @param {number} annotationid The Annotation whose thread to reply in.
+ * @param {string} comment The comment.
+ * @param {number} parentid The Reply being responded to, or 0 for the Annotation.
+ * @returns {Promise<object>} The new Reply's id.
+ */
+export const addReply = (cmid, annotationid, comment, parentid) => fetchMany([{
+    methodname: 'mod_annotatepdfseminars_add_reply',
+    args: {cmid, annotationid, comment, parentid},
+}])[0];

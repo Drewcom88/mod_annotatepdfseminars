@@ -198,8 +198,12 @@ class provider implements
         $annotationids = $DB->get_fieldset_sql("SELECT a.id " . self::FROM . " WHERE $annotationwhere", $params);
         $replyids = $DB->get_fieldset_sql("SELECT r.id " . self::FROM_REPLIES . " WHERE $replywhere", $params);
         if ($annotationids) {
-            $replyids = array_merge($replyids, $DB->get_fieldset_select('annotatepdfseminars_reply', 'id',
-                'annotationid ' . $DB->get_in_or_equal($annotationids)[0], $DB->get_in_or_equal($annotationids)[1]));
+            $replyids = array_merge($replyids, $DB->get_fieldset_select(
+                'annotatepdfseminars_reply',
+                'id',
+                'annotationid ' . $DB->get_in_or_equal($annotationids)[0],
+                $DB->get_in_or_equal($annotationids)[1]
+            ));
         }
         $replyids = self::with_replies_beneath($replyids);
         if ($replyids) {
@@ -252,7 +256,9 @@ class provider implements
             'timecreated' => transform::datetime($record->timecreated),
             'timemodified' => transform::datetime($record->timemodified),
         ], $records));
-        writer::with_context($context)->export_data([get_string('privacy:replies', 'annotatepdfseminars')],
-            (object) ['replies' => $replies]);
+        writer::with_context($context)->export_data(
+            [get_string('privacy:replies', 'annotatepdfseminars')],
+            (object) ['replies' => $replies]
+        );
     }
 }
