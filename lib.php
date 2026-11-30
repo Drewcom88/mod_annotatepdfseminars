@@ -1,0 +1,96 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Callbacks for mod_annotatepdfseminars.
+ *
+ * @package    mod_annotatepdfseminars
+ * @copyright  2026 Obline Education <https://obline.org>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+/**
+ * Report which Moodle features this module supports.
+ *
+ * @param string $feature A FEATURE_xx constant.
+ * @return mixed True or false for most features, or a value for FEATURE_MOD_PURPOSE; null if unknown.
+ */
+function annotatepdfseminars_supports($feature) {
+    switch ($feature) {
+        case FEATURE_MOD_INTRO:
+        case FEATURE_SHOW_DESCRIPTION:
+        case FEATURE_BACKUP_MOODLE2:
+        case FEATURE_COMPLETION_TRACKS_VIEWS:
+            return true;
+        case FEATURE_GRADE_HAS_GRADE:
+        case FEATURE_GRADE_OUTCOMES:
+        case FEATURE_GROUPS:
+        case FEATURE_GROUPINGS:
+            return false;
+        case FEATURE_MOD_PURPOSE:
+            return MOD_PURPOSE_COLLABORATION;
+        default:
+            return null;
+    }
+}
+
+/**
+ * Create an Activity.
+ *
+ * @param stdClass $data The submitted settings form data.
+ * @param mod_annotatepdfseminars_mod_form|null $mform The settings form.
+ * @return int The new Activity's id.
+ */
+function annotatepdfseminars_add_instance(stdClass $data, $mform = null): int {
+    global $DB;
+
+    $data->timecreated = time();
+    $data->timemodified = $data->timecreated;
+    $data->timeclose = empty($data->timeclose) ? 0 : (int) $data->timeclose;
+    return $DB->insert_record('annotatepdfseminars', $data);
+}
+
+/**
+ * Update an Activity's settings.
+ *
+ * @param stdClass $data The submitted settings form data.
+ * @param mod_annotatepdfseminars_mod_form|null $mform The settings form.
+ * @return bool True on success.
+ */
+function annotatepdfseminars_update_instance(stdClass $data, $mform = null): bool {
+    global $DB;
+
+    $data->id = $data->instance;
+    $data->timemodified = time();
+    $data->timeclose = empty($data->timeclose) ? 0 : (int) $data->timeclose;
+    return $DB->update_record('annotatepdfseminars', $data);
+}
+
+/**
+ * Delete an Activity and everything in it.
+ *
+ * @param int $id The Activity's id.
+ * @return bool True on success, false if the Activity does not exist.
+ */
+function annotatepdfseminars_delete_instance(int $id): bool {
+    global $DB;
+
+    if (!$DB->record_exists('annotatepdfseminars', ['id' => $id])) {
+        return false;
+    }
+    $DB->delete_records('annotatepdfseminars', ['id' => $id]);
+    return true;
+}

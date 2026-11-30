@@ -1,0 +1,8 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+- Seminar reading activity, with a name, a description and an optional closing date.
+- New activities are completed manually by default.
+- Backup and restore, and view events.
+- Supports Moodle 4.5 to 5.3.

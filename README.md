@@ -1,0 +1,32 @@
+# Seminar reading (mod_annotatepdfseminars)
+
+[![Moodle Plugin CI](https://github.com/Drewcom88/moodle-mod_annotatepdfseminars/actions/workflows/ci.yml/badge.svg)](https://github.com/Drewcom88/moodle-mod_annotatepdfseminars/actions/workflows/ci.yml)
+
+A Moodle activity in which a teacher sets one or more PDF readings and students annotate them before a seminar, discussing passages with each other in the margin.
+
+> **Status: early development.** This first version only adds the activity itself, with an optional closing date. Documents, annotations, replies and reactions are coming in the next versions.
+
+## Planned features
+
+- The teacher uploads one or more PDFs (Documents). People open one at a time.
+- Anyone in the activity, students and teachers alike, can highlight text or draw a box over part of a page. Each annotation needs a comment.
+- Every annotation is visible to everyone, always under its author's name. Teachers' posts carry a "Teacher" badge.
+- Replies nest into threads under each annotation, and anyone can react with the same eight emoji as [Forum Reactions](https://github.com/Drewcom88/moodle-local_postreactions).
+- People are notified when someone replies to them.
+- An optional closing date, after which the activity becomes read-only.
+- Students mark it complete themselves by default. Teachers can instead require a number of replies.
+- Not graded.
+
+See [CONTEXT.md](CONTEXT.md) for the vocabulary used throughout, and [docs/adr](docs/adr) for design decisions.
+
+## Requirements
+
+Moodle 4.5 to 5.3.
+
+## Installation
+
+Install into `mod/annotatepdfseminars` (on Moodle 5.1 and later, `public/mod/annotatepdfseminars`), then visit *Site administration > Notifications*.
+
+## License
+
+GNU GPL v3 or later.
