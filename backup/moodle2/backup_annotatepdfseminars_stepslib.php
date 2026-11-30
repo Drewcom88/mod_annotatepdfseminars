@@ -32,8 +32,11 @@ class backup_annotatepdfseminars_activity_structure_step extends backup_activity
      * @return backup_nested_element
      */
     protected function define_structure() {
-        $activity = new backup_nested_element('annotatepdfseminars', ['id'],
-            ['name', 'intro', 'introformat', 'timeclose', 'timecreated', 'timemodified']);
+        $activity = new backup_nested_element(
+            'annotatepdfseminars',
+            ['id'],
+            ['name', 'intro', 'introformat', 'timeclose', 'timecreated', 'timemodified']
+        );
 
         $activity->set_source_table('annotatepdfseminars', ['id' => backup::VAR_ACTIVITYID]);
         $activity->annotate_files('mod_annotatepdfseminars', 'intro', null);

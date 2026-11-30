@@ -52,8 +52,11 @@ $table = new html_table();
 $table->head = [get_string('name'), get_string('timeclose', 'annotatepdfseminars')];
 foreach ($activities as $activity) {
     $attributes = $activity->visible ? [] : ['class' => 'dimmed'];
-    $link = html_writer::link(new moodle_url('/mod/annotatepdfseminars/view.php', ['id' => $activity->coursemodule]),
-        format_string($activity->name), $attributes);
+    $link = html_writer::link(
+        new moodle_url('/mod/annotatepdfseminars/view.php', ['id' => $activity->coursemodule]),
+        format_string($activity->name),
+        $attributes
+    );
     $closes = $activity->timeclose ? userdate($activity->timeclose) : '-';
     $table->data[] = [$link, $closes];
 }

@@ -40,8 +40,10 @@ class backup_annotatepdfseminars_activity_task extends backup_activity_task {
      * Add the step that writes the Activity's structure.
      */
     protected function define_my_steps() {
-        $this->add_step(new backup_annotatepdfseminars_activity_structure_step('annotatepdfseminars_structure',
-            'annotatepdfseminars.xml'));
+        $this->add_step(new backup_annotatepdfseminars_activity_structure_step(
+            'annotatepdfseminars_structure',
+            'annotatepdfseminars.xml'
+        ));
     }
 
     /**
@@ -54,10 +56,16 @@ class backup_annotatepdfseminars_activity_task extends backup_activity_task {
         global $CFG;
 
         $base = preg_quote($CFG->wwwroot, '/');
-        $content = preg_replace("/(" . $base . "\/mod\/annotatepdfseminars\/index.php\?id\=)([0-9]+)/",
-            '$@ANNOTATEPDFSEMINARSINDEX*$2@$', $content);
-        $content = preg_replace("/(" . $base . "\/mod\/annotatepdfseminars\/view.php\?id\=)([0-9]+)/",
-            '$@ANNOTATEPDFSEMINARSVIEWBYID*$2@$', $content);
+        $content = preg_replace(
+            "/(" . $base . "\/mod\/annotatepdfseminars\/index.php\?id\=)([0-9]+)/",
+            '$@ANNOTATEPDFSEMINARSINDEX*$2@$',
+            $content
+        );
+        $content = preg_replace(
+            "/(" . $base . "\/mod\/annotatepdfseminars\/view.php\?id\=)([0-9]+)/",
+            '$@ANNOTATEPDFSEMINARSVIEWBYID*$2@$',
+            $content
+        );
         return $content;
     }
 }

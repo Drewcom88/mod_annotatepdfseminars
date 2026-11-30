@@ -55,8 +55,11 @@ echo $OUTPUT->header();
 
 if (!empty($activity->timeclose)) {
     $key = $activity->timeclose > time() ? 'closeson' : 'closed';
-    echo $OUTPUT->notification(get_string($key, 'annotatepdfseminars', userdate($activity->timeclose)),
-        \core\output\notification::NOTIFY_INFO, false);
+    echo $OUTPUT->notification(
+        get_string($key, 'annotatepdfseminars', userdate($activity->timeclose)),
+        \core\output\notification::NOTIFY_INFO,
+        false
+    );
 }
 
 echo $OUTPUT->footer();

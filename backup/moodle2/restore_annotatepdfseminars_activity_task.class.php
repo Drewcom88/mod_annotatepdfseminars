@@ -40,8 +40,10 @@ class restore_annotatepdfseminars_activity_task extends restore_activity_task {
      * Add the step that reads the Activity's structure.
      */
     protected function define_my_steps() {
-        $this->add_step(new restore_annotatepdfseminars_activity_structure_step('annotatepdfseminars_structure',
-            'annotatepdfseminars.xml'));
+        $this->add_step(new restore_annotatepdfseminars_activity_structure_step(
+            'annotatepdfseminars_structure',
+            'annotatepdfseminars.xml'
+        ));
     }
 
     /**

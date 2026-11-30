@@ -33,8 +33,10 @@ final class lib_test extends \advanced_testcase {
         $this->resetAfterTest();
 
         $course = $this->getDataGenerator()->create_course();
-        $activity = $this->getDataGenerator()->create_module('annotatepdfseminars',
-            ['course' => $course->id, 'name' => 'Week 3', 'timeclose' => 1800000000]);
+        $activity = $this->getDataGenerator()->create_module(
+            'annotatepdfseminars',
+            ['course' => $course->id, 'name' => 'Week 3', 'timeclose' => 1800000000]
+        );
 
         $record = $DB->get_record('annotatepdfseminars', ['id' => $activity->id], '*', MUST_EXIST);
         $this->assertSame('Week 3', $record->name);

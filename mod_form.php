@@ -44,8 +44,12 @@ class mod_annotatepdfseminars_mod_form extends moodleform_mod {
         $this->standard_intro_elements();
 
         $mform->addElement('header', 'availability', get_string('availability'));
-        $mform->addElement('date_time_selector', 'timeclose', get_string('timeclose', 'annotatepdfseminars'),
-            ['optional' => true]);
+        $mform->addElement(
+            'date_time_selector',
+            'timeclose',
+            get_string('timeclose', 'annotatepdfseminars'),
+            ['optional' => true]
+        );
         $mform->addHelpButton('timeclose', 'timeclose', 'annotatepdfseminars');
 
         $this->standard_coursemodule_elements();

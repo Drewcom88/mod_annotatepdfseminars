@@ -34,18 +34,32 @@ final class backup_restore_test extends \advanced_testcase {
         $this->setAdminUser();
 
         $course = $this->getDataGenerator()->create_course();
-        $activity = $this->getDataGenerator()->create_module('annotatepdfseminars',
-            ['course' => $course->id, 'name' => 'Week 3', 'timeclose' => 1800000000]);
+        $activity = $this->getDataGenerator()->create_module(
+            'annotatepdfseminars',
+            ['course' => $course->id, 'name' => 'Week 3', 'timeclose' => 1800000000]
+        );
 
-        $bc = new \backup_controller(\backup::TYPE_1ACTIVITY, $activity->cmid, \backup::FORMAT_MOODLE,
-            \backup::INTERACTIVE_NO, \backup::MODE_IMPORT, $USER->id);
+        $bc = new \backup_controller(
+            \backup::TYPE_1ACTIVITY,
+            $activity->cmid,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_IMPORT,
+            $USER->id
+        );
         $backupid = $bc->get_backupid();
         $bc->execute_plan();
         $bc->destroy();
 
         $target = $this->getDataGenerator()->create_course();
-        $rc = new \restore_controller($backupid, $target->id, \backup::INTERACTIVE_NO, \backup::MODE_IMPORT,
-            $USER->id, \backup::TARGET_EXISTING_ADDING);
+        $rc = new \restore_controller(
+            $backupid,
+            $target->id,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_IMPORT,
+            $USER->id,
+            \backup::TARGET_EXISTING_ADDING
+        );
         $rc->execute_precheck();
         $rc->execute_plan();
         $rc->destroy();
