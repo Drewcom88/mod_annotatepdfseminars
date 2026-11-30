@@ -95,8 +95,14 @@ final class backup_restore_test extends \advanced_testcase {
         $restored = (new \mod_annotatepdfseminars\documents($restoredcm))->list();
         $this->assertCount(1, $restored);
         $this->assertSame('Chapter four', $restored[0]->title);
-        $files = get_file_storage()->get_area_files($restoredcm->context->id, 'mod_annotatepdfseminars',
-            \mod_annotatepdfseminars\documents::FILEAREA, $restored[0]->id, 'id', false);
+        $files = get_file_storage()->get_area_files(
+            $restoredcm->context->id,
+            'mod_annotatepdfseminars',
+            \mod_annotatepdfseminars\documents::FILEAREA,
+            $restored[0]->id,
+            'id',
+            false
+        );
         $this->assertCount(1, $files);
         $this->assertSame(file_get_contents(__DIR__ . '/../fixtures/reading.pdf'), reset($files)->get_content());
     }
@@ -113,14 +119,26 @@ final class backup_restore_test extends \advanced_testcase {
         require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
         require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
 
-        $bc = new \backup_controller(\backup::TYPE_1ACTIVITY, $cmid, \backup::FORMAT_MOODLE,
-            \backup::INTERACTIVE_NO, \backup::MODE_IMPORT, $USER->id);
+        $bc = new \backup_controller(
+            \backup::TYPE_1ACTIVITY,
+            $cmid,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_IMPORT,
+            $USER->id
+        );
         $backupid = $bc->get_backupid();
         $bc->execute_plan();
         $bc->destroy();
 
-        $rc = new \restore_controller($backupid, $targetcourseid, \backup::INTERACTIVE_NO, \backup::MODE_IMPORT,
-            $USER->id, \backup::TARGET_EXISTING_ADDING);
+        $rc = new \restore_controller(
+            $backupid,
+            $targetcourseid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_IMPORT,
+            $USER->id,
+            \backup::TARGET_EXISTING_ADDING
+        );
         $rc->execute_precheck();
         $rc->execute_plan();
         $rc->destroy();

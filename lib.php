@@ -109,8 +109,15 @@ function annotatepdfseminars_delete_instance(int $id): bool {
  * @param array $options Options for sending the file.
  * @return bool False if the file was not found; otherwise the file is sent.
  */
-function annotatepdfseminars_pluginfile($course, $cm, $context, $filearea, array $args, $forcedownload,
-        array $options = []) {
+function annotatepdfseminars_pluginfile(
+    $course,
+    $cm,
+    $context,
+    $filearea,
+    array $args,
+    $forcedownload,
+    array $options = []
+) {
     if ($context->contextlevel != CONTEXT_MODULE || $filearea !== \mod_annotatepdfseminars\documents::FILEAREA) {
         return false;
     }

@@ -74,7 +74,10 @@ class restore_annotatepdfseminars_activity_structure_step extends restore_activi
      */
     protected function after_execute() {
         $this->add_related_files('mod_annotatepdfseminars', 'intro', null);
-        $this->add_related_files('mod_annotatepdfseminars', \mod_annotatepdfseminars\documents::FILEAREA,
-            'annotatepdfseminars_document');
+        $this->add_related_files(
+            'mod_annotatepdfseminars',
+            \mod_annotatepdfseminars\documents::FILEAREA,
+            'annotatepdfseminars_document'
+        );
     }
 }

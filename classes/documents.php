@@ -44,7 +44,7 @@ class documents {
     /**
      * Add a Document from a PDF the current user has uploaded.
      *
-     * @param string $title The Document's title.
+     * @param string $title The Document's title; if empty, the PDF's file name without its extension.
      * @param int $draftitemid The draft area holding the uploaded PDF.
      * @return \stdClass The new Document.
      */
@@ -52,8 +52,13 @@ class documents {
         global $DB;
 
         require_capability('mod/annotatepdfseminars:managedocuments', $this->cm->context);
-        if (!$this->draft_holds_one_pdf($draftitemid)) {
+        $pdf = $this->uploaded_pdf($draftitemid);
+        if (!$pdf) {
             throw new \moodle_exception('notapdf', 'annotatepdfseminars');
+        }
+        $title = trim($title);
+        if ($title === '') {
+            $title = pathinfo($pdf->get_filename(), PATHINFO_FILENAME);
         }
 
         $now = time();
@@ -65,29 +70,84 @@ class documents {
             'timemodified' => $now,
         ];
         $document->id = $DB->insert_record(self::TABLE, $document);
-        file_save_draft_area_files($draftitemid, $this->cm->context->id, 'mod_annotatepdfseminars', self::FILEAREA,
-            $document->id, ['subdirs' => 0, 'maxfiles' => 1]);
+        file_save_draft_area_files(
+            $draftitemid,
+            $this->cm->context->id,
+            'mod_annotatepdfseminars',
+            self::FILEAREA,
+            $document->id,
+            ['subdirs' => 0, 'maxfiles' => 1]
+        );
         return $document;
     }
 
     /**
-     * Whether the current user's draft area holds exactly one file, and that file is a PDF by its content.
+     * The single PDF in the current user's draft area, judged by its content rather than its name.
      *
      * @param int $draftitemid The draft area.
-     * @return bool
+     * @return \stored_file|null The PDF, or null unless the area holds exactly one file and it is a PDF.
      */
-    private function draft_holds_one_pdf(int $draftitemid): bool {
+    private function uploaded_pdf(int $draftitemid): ?\stored_file {
         global $USER;
 
-        $files = get_file_storage()->get_area_files(\context_user::instance($USER->id)->id, 'user', 'draft',
-            $draftitemid, 'id', false);
+        $files = get_file_storage()->get_area_files(
+            \context_user::instance($USER->id)->id,
+            'user',
+            'draft',
+            $draftitemid,
+            'id',
+            false
+        );
         if (count($files) !== 1) {
-            return false;
+            return null;
         }
-        $handle = reset($files)->get_content_file_handle();
+        $file = reset($files);
+        $handle = $file->get_content_file_handle();
         $signature = fread($handle, 5);
         fclose($handle);
-        return $signature === '%PDF-';
+        return $signature === '%PDF-' ? $file : null;
+    }
+
+    /**
+     * Get one of the Activity's Documents.
+     *
+     * @param int $id The Document's id.
+     * @return \stdClass The Document.
+     * @throws \dml_missing_record_exception If the Activity has no such Document.
+     */
+    public function get(int $id): \stdClass {
+        global $DB;
+
+        return $DB->get_record(self::TABLE, ['id' => $id, 'activityid' => $this->cm->instance], '*', MUST_EXIST);
+    }
+
+    /**
+     * The address of a Document's PDF.
+     *
+     * @param \stdClass $document The Document.
+     * @return \moodle_url|null The address, or null if its PDF is missing.
+     */
+    public function pdf_url(\stdClass $document): ?\moodle_url {
+        $files = get_file_storage()->get_area_files(
+            $this->cm->context->id,
+            'mod_annotatepdfseminars',
+            self::FILEAREA,
+            $document->id,
+            'id',
+            false
+        );
+        if (!$files) {
+            return null;
+        }
+        $file = reset($files);
+        return \moodle_url::make_pluginfile_url(
+            $file->get_contextid(),
+            $file->get_component(),
+            $file->get_filearea(),
+            $file->get_itemid(),
+            $file->get_filepath(),
+            $file->get_filename()
+        );
     }
 
     /**
@@ -98,6 +158,6 @@ class documents {
     public function list(): array {
         global $DB;
 
-        return array_values($DB->get_records(self::TABLE, ['activityid' => $this->cm->instance]));
+        return array_values($DB->get_records(self::TABLE, ['activityid' => $this->cm->instance], 'sortorder, id'));
     }
 }

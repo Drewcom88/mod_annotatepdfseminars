@@ -65,7 +65,14 @@ final class pluginfile_test extends \advanced_testcase {
         // Successful sending is covered by Behat: Moodle closes every output buffer while sending a file.
         $this->expectException(\moodle_exception::class);
         $this->expectExceptionMessage(get_string('redirecterrordetected', 'error'));
-        \annotatepdfseminars_pluginfile($this->course, $this->cm, $this->cm->context, documents::FILEAREA,
-            [$this->document->id, 'reading.pdf'], false, ['dontdie' => true]);
+        \annotatepdfseminars_pluginfile(
+            $this->course,
+            $this->cm,
+            $this->cm->context,
+            documents::FILEAREA,
+            [$this->document->id, 'reading.pdf'],
+            false,
+            ['dontdie' => true]
+        );
     }
 }

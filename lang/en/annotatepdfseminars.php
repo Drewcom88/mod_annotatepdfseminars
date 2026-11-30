@@ -24,18 +24,33 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['adddocument'] = 'Add a Document';
 $string['annotatepdfseminars:addinstance'] = 'Add a new Seminar reading';
 $string['annotatepdfseminars:managedocuments'] = 'Add and manage Documents';
 $string['annotatepdfseminars:view'] = 'View Seminar reading';
+$string['backto'] = 'Back to {$a}';
 $string['closed'] = 'This Seminar reading closed on {$a}. Annotations can still be read but no longer added or changed.';
 $string['closeson'] = 'Annotations close on {$a}.';
+$string['documentadded'] = 'Added "{$a}".';
+$string['documentcouldnotload'] = 'This Document could not be shown.';
+$string['documentmissing'] = 'This Document\'s PDF is missing.';
+$string['documentpdf'] = 'PDF';
+$string['documents'] = 'Documents';
+$string['documenttitle'] = 'Title';
+$string['documenttitle_help'] = 'The name people see in the list of Documents. Leave it empty to use the PDF\'s file name.';
+$string['loading'] = 'Loading…';
 $string['modulename'] = 'Seminar reading';
 $string['modulename_help'] = 'A Seminar reading lets the teacher share one or more PDF readings for students to annotate before a seminar. Everyone can highlight passages or mark areas of a page, comment on them, reply to each other and react with emoji.';
 $string['modulenameplural'] = 'Seminar readings';
+$string['nextpage'] = 'Next page';
 $string['noactivities'] = 'There are no Seminar readings in this course.';
+$string['nodocuments'] = 'There are no Documents yet.';
 $string['notapdf'] = 'Only PDF files can be added as Documents.';
+$string['pagenavigation'] = 'Page navigation';
+$string['pagexofy'] = 'Page {$a->page} of {$a->pages}';
 $string['pluginadministration'] = 'Seminar reading administration';
 $string['pluginname'] = 'Seminar reading';
+$string['previouspage'] = 'Previous page';
 $string['privacy:metadata'] = 'The Seminar reading plugin does not store any personal data yet.';
 $string['timeclose'] = 'Annotations close on';
 $string['timeclose_help'] = 'After this date everyone can still read the annotations, replies and reactions, but no one can add, edit or delete them. Leave it disabled to keep the Seminar reading open.';
