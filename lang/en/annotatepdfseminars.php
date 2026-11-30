@@ -26,11 +26,14 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['adddocument'] = 'Add a Document';
 $string['annotatepdfseminars:addinstance'] = 'Add a new Seminar reading';
+$string['annotatepdfseminars:annotate'] = 'Write annotations';
 $string['annotatepdfseminars:managedocuments'] = 'Add and manage Documents';
+$string['annotatepdfseminars:showasteacher'] = 'Show annotations and replies with a Teacher badge';
 $string['annotatepdfseminars:view'] = 'View Seminar reading';
 $string['backto'] = 'Back to {$a}';
 $string['closed'] = 'This Seminar reading closed on {$a}. Annotations can still be read but no longer added or changed.';
 $string['closeson'] = 'Annotations close on {$a}.';
+$string['commentrequired'] = 'Write a comment to go with your mark.';
 $string['documentadded'] = 'Added "{$a}".';
 $string['documentcouldnotload'] = 'This Document could not be shown.';
 $string['documentmissing'] = 'This Document\'s PDF is missing.';

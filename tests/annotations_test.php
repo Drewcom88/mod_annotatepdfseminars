@@ -1,0 +1,164 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace mod_annotatepdfseminars;
+
+/**
+ * Tests for adding and listing the Annotations on a Document.
+ *
+ * @package    mod_annotatepdfseminars
+ * @copyright  2026 Obline Education <https://obline.org>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \mod_annotatepdfseminars\annotations
+ */
+final class annotations_test extends \advanced_testcase {
+    /** @var \stdClass The course. */
+    private \stdClass $course;
+
+    /** @var \cm_info The Activity's course module. */
+    private \cm_info $cm;
+
+    /** @var \stdClass The Document being annotated. */
+    private \stdClass $document;
+
+    /** @var array The rectangles of a Highlight on its page, as fractions of the page's width and height. */
+    private const RECTS = [['x' => 0.1, 'y' => 0.08, 'width' => 0.5, 'height' => 0.03]];
+
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+
+        $generator = $this->getDataGenerator();
+        $this->course = $generator->create_course();
+        $activity = $generator->create_module('annotatepdfseminars', ['course' => $this->course->id]);
+        $this->cm = get_fast_modinfo($this->course)->get_cm($activity->cmid);
+        $this->document = $generator->get_plugin_generator('mod_annotatepdfseminars')->create_document(
+            ['cmid' => $this->cm->id, 'title' => 'Chapter four']
+        );
+    }
+
+    /**
+     * Enrol a new user and make them the current user.
+     *
+     * @param string $role The role's short name.
+     * @param array $fields User fields, such as names.
+     * @return \stdClass The user.
+     */
+    private function become(string $role, array $fields = []): \stdClass {
+        $user = $this->getDataGenerator()->create_and_enrol($this->course, $role, $fields);
+        $this->setUser($user);
+        return $user;
+    }
+
+    public function test_a_student_highlights_a_passage_that_another_student_sees_under_their_name(): void {
+        $this->become('student', ['firstname' => 'Bea', 'lastname' => 'Brown']);
+        (new annotations($this->cm, $this->document->id))
+            ->add_highlight(1, self::RECTS, 'Week three reading', 'Why does the author start here?');
+
+        $this->become('student');
+        $listed = (new annotations($this->cm, $this->document->id))->list();
+
+        $this->assertCount(1, $listed);
+        $this->assertSame('Bea Brown', $listed[0]->author);
+        $this->assertSame('Week three reading', $listed[0]->quote);
+        $this->assertSame(1, $listed[0]->page);
+        $this->assertEquals(self::RECTS, $listed[0]->rects);
+        $this->assertStringContainsString('Why does the author start here?', $listed[0]->commenthtml);
+    }
+
+    public function test_a_highlight_without_a_comment_is_refused(): void {
+        $this->become('student');
+        $annotations = new annotations($this->cm, $this->document->id);
+
+        try {
+            $annotations->add_highlight(1, self::RECTS, 'Week three reading', "  \n ");
+            $this->fail('A Highlight without a comment was accepted.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('commentrequired', $e->errorcode);
+        }
+        $this->assertSame([], $annotations->list());
+    }
+
+    public function test_someone_without_permission_to_annotate_is_refused(): void {
+        global $DB;
+        $studentrole = $DB->get_field('role', 'id', ['shortname' => 'student']);
+        assign_capability('mod/annotatepdfseminars:annotate', CAP_PROHIBIT, $studentrole, $this->cm->context->id);
+        $this->become('student');
+
+        $this->expectException(\required_capability_exception::class);
+        (new annotations($this->cm, $this->document->id))->add_highlight(1, self::RECTS, 'Week three', 'A comment');
+    }
+
+    public function test_listed_annotations_say_whose_they_are_and_carry_the_teacher_badge(): void {
+        $teacher = $this->become('teacher');
+        (new annotations($this->cm, $this->document->id))->add_highlight(1, self::RECTS, 'Week three', 'Start here.');
+        $this->become('student');
+        (new annotations($this->cm, $this->document->id))->add_highlight(2, self::RECTS, 'Continues', 'I agree.');
+
+        $asstudent = (new annotations($this->cm, $this->document->id))->list();
+        $this->setUser($teacher);
+        $asteacher = (new annotations($this->cm, $this->document->id))->list();
+
+        [$teachers, $students] = $asstudent;
+        $this->assertTrue($teachers->isteacher);
+        $this->assertFalse($teachers->isown);
+        $this->assertFalse($students->isteacher);
+        $this->assertTrue($students->isown);
+        $this->assertTrue($asteacher[0]->isown);
+        $this->assertFalse($asteacher[1]->isown);
+    }
+
+    public function test_comments_are_plain_text_with_clickable_links(): void {
+        $this->become('student');
+        $annotations = new annotations($this->cm, $this->document->id);
+        $annotations->add_highlight(1, self::RECTS, 'Week three', 'Compare https://example.com/essay <script>alert(1)</script>');
+
+        $html = $annotations->list()[0]->commenthtml;
+
+        $this->assertStringContainsString('<a href="https://example.com/essay"', $html);
+        $this->assertStringNotContainsString('<script>', $html);
+        $this->assertStringContainsString('&lt;script&gt;', $html);
+    }
+
+    /**
+     * Highlights that do not mark anything.
+     *
+     * @return array
+     */
+    public static function invalid_highlights(): array {
+        $rects = [['x' => 0.1, 'y' => 0.08, 'width' => 0.5, 'height' => 0.03]];
+        return [
+            'page zero' => [0, $rects, 'Week three'],
+            'no rectangles' => [1, [], 'Week three'],
+            'a rectangle off the page' => [1, [['x' => 0.9, 'y' => 0.1, 'width' => 0.5, 'height' => 0.03]], 'Week three'],
+            'a rectangle missing its height' => [1, [['x' => 0.1, 'y' => 0.1, 'width' => 0.5]], 'Week three'],
+            'no quoted text' => [1, $rects, '   '],
+        ];
+    }
+
+    /**
+     * @dataProvider invalid_highlights
+     * @param int $page The page.
+     * @param array $rects The rectangles.
+     * @param string $quote The quoted text.
+     */
+    public function test_a_highlight_must_mark_a_passage_on_a_page(int $page, array $rects, string $quote): void {
+        $this->become('student');
+
+        $this->expectException(\invalid_parameter_exception::class);
+        (new annotations($this->cm, $this->document->id))->add_highlight($page, $rects, $quote, 'A comment');
+    }
+}

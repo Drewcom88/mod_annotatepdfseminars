@@ -34,5 +34,23 @@
         <KEY NAME="activityid" TYPE="foreign" FIELDS="activityid" REFTABLE="annotatepdfseminars" REFFIELDS="id"/>
       </KEYS>
     </TABLE>
+    <TABLE NAME="annotatepdfseminars_annot" COMMENT="One row per Annotation: a person's mark on a Document with their comment.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="documentid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The author."/>
+        <FIELD NAME="page" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Page number, from 1."/>
+        <FIELD NAME="rects" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="JSON list of the mark's rectangles, as fractions of the page's width and height."/>
+        <FIELD NAME="quote" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The highlighted text, for a Highlight."/>
+        <FIELD NAME="comment" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Plain text."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="documentid" TYPE="foreign" FIELDS="documentid" REFTABLE="annotatepdfseminars_document" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
   </TABLES>
 </XMLDB>

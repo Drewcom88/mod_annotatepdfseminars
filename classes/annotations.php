@@ -1,0 +1,158 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace mod_annotatepdfseminars;
+
+/**
+ * The Annotations on one Document: adding them and listing them.
+ *
+ * @package    mod_annotatepdfseminars
+ * @copyright  2026 Obline Education <https://obline.org>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class annotations {
+    /** @var string The table holding Annotations. */
+    public const TABLE = 'annotatepdfseminars_annot';
+
+    /** @var \stdClass The Document. */
+    private readonly \stdClass $document;
+
+    /**
+     * Work with the Annotations on one of an Activity's Documents.
+     *
+     * @param \cm_info $cm The Activity's course module.
+     * @param int $documentid The Document's id.
+     * @throws \dml_missing_record_exception If the Activity has no such Document.
+     */
+    public function __construct(
+        /** @var \cm_info The Activity's course module. */
+        private readonly \cm_info $cm,
+        int $documentid,
+    ) {
+        $this->document = (new documents($cm))->get($documentid);
+    }
+
+    /**
+     * Add the current user's Highlight of a passage, with their comment.
+     *
+     * @param int $page The page number, from 1.
+     * @param array $rects The passage's rectangles, each with x, y, width and height as fractions of the page.
+     * @param string $quote The highlighted text.
+     * @param string $comment The comment, as plain text.
+     * @return int The new Annotation's id.
+     */
+    public function add_highlight(int $page, array $rects, string $quote, string $comment): int {
+        global $DB, $USER;
+
+        require_capability('mod/annotatepdfseminars:annotate', $this->cm->context);
+        $quote = trim($quote);
+        if ($page < 1 || $quote === '') {
+            throw new \invalid_parameter_exception('A Highlight needs a page and the text it marks.');
+        }
+        $rects = self::clean_rects($rects);
+        $comment = trim($comment);
+        if ($comment === '') {
+            throw new \moodle_exception('commentrequired', 'annotatepdfseminars');
+        }
+
+        $now = time();
+        return $DB->insert_record(self::TABLE, (object) [
+            'documentid' => $this->document->id,
+            'userid' => $USER->id,
+            'page' => $page,
+            'rects' => json_encode($rects),
+            'quote' => $quote,
+            'comment' => $comment,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+    }
+
+    /**
+     * List the Document's Annotations as the current user sees them.
+     *
+     * @return \stdClass[] Each with id, page, rects, quote, author, isown, isteacher and commenthtml.
+     */
+    public function list(): array {
+        global $DB, $USER;
+
+        $userfields = \core_user\fields::for_name()->get_sql('u');
+        $records = $DB->get_records_sql(
+            "SELECT a.*{$userfields->selects}
+               FROM {" . self::TABLE . "} a
+               JOIN {user} u ON u.id = a.userid
+              WHERE a.documentid = :documentid
+           ORDER BY a.id",
+            ['documentid' => $this->document->id] + $userfields->params
+        );
+
+        $teachers = get_users_by_capability($this->cm->context, 'mod/annotatepdfseminars:showasteacher', 'u.id');
+
+        return array_values(array_map(fn(\stdClass $record) => (object) [
+            'id' => (int) $record->id,
+            'page' => (int) $record->page,
+            'rects' => json_decode($record->rects, true),
+            'quote' => $record->quote,
+            'author' => fullname($record),
+            'isown' => $record->userid == $USER->id,
+            'isteacher' => isset($teachers[$record->userid]),
+            'commenthtml' => self::comment_html($record->comment, $this->cm->context),
+        ], $records));
+    }
+
+    /**
+     * Show a plain-text comment as HTML: escaped, with line breaks kept and links made clickable.
+     *
+     * @param string $comment The comment.
+     * @param \context $context The Activity's context, for filters.
+     * @return string HTML.
+     */
+    private static function comment_html(string $comment, \context $context): string {
+        // Escape first, so FORMAT_MOODLE only adds line breaks and links and never runs the author's markup.
+        return format_text(s($comment), FORMAT_MOODLE, ['context' => $context]);
+    }
+
+    /**
+     * Check a mark's rectangles lie on the page, keeping only their position and size.
+     *
+     * @param array $rects Rectangles, each with x, y, width and height as fractions of the page.
+     * @return array The rectangles, as a list.
+     * @throws \invalid_parameter_exception If there are none, or one is incomplete or off the page.
+     */
+    private static function clean_rects(array $rects): array {
+        if (!$rects) {
+            throw new \invalid_parameter_exception('A mark needs at least one rectangle.');
+        }
+        $tolerance = 0.001;
+        $clean = [];
+        foreach ($rects as $rect) {
+            $rect = (array) $rect;
+            foreach (['x', 'y', 'width', 'height'] as $key) {
+                if (!isset($rect[$key]) || !is_numeric($rect[$key])) {
+                    throw new \invalid_parameter_exception("A mark's rectangle is missing its {$key}.");
+                }
+            }
+            $rect = ['x' => (float) $rect['x'], 'y' => (float) $rect['y'],
+                'width' => (float) $rect['width'], 'height' => (float) $rect['height']];
+            if ($rect['x'] < 0 || $rect['y'] < 0 || $rect['width'] <= 0 || $rect['height'] <= 0
+                    || $rect['x'] + $rect['width'] > 1 + $tolerance || $rect['y'] + $rect['height'] > 1 + $tolerance) {
+                throw new \invalid_parameter_exception("A mark's rectangle lies off the page.");
+            }
+            $clean[] = $rect;
+        }
+        return $clean;
+    }
+}

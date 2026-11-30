@@ -34,4 +34,33 @@ class mod_annotatepdfseminars_generator extends testing_module_generator {
         $record->timeclose = $record->timeclose ?? 0;
         return parent::create_instance($record, (array) $options);
     }
+
+    /**
+     * Create a Document from the test PDF, as an admin would upload it.
+     *
+     * @param array|stdClass $record Must contain cmid; may contain title.
+     * @return stdClass The Document.
+     */
+    public function create_document($record): stdClass {
+        global $CFG, $USER;
+
+        $record = (array) $record;
+        $previoususer = $USER;
+        $this->set_user(get_admin());
+        try {
+            $draftitemid = file_get_unused_draft_itemid();
+            get_file_storage()->create_file_from_pathname([
+                'contextid' => context_user::instance($USER->id)->id,
+                'component' => 'user',
+                'filearea' => 'draft',
+                'itemid' => $draftitemid,
+                'filepath' => '/',
+                'filename' => 'reading.pdf',
+            ], $CFG->dirroot . '/mod/annotatepdfseminars/tests/fixtures/reading.pdf');
+            [$course, $cm] = get_course_and_cm_from_cmid($record['cmid'], 'annotatepdfseminars');
+            return (new \mod_annotatepdfseminars\documents($cm))->add($record['title'] ?? '', $draftitemid);
+        } finally {
+            $this->set_user($previoususer);
+        }
+    }
 }
