@@ -91,6 +91,37 @@ function annotatepdfseminars_delete_instance(int $id): bool {
     if (!$DB->record_exists('annotatepdfseminars', ['id' => $id])) {
         return false;
     }
+    // Files go with the course module's context, which Moodle deletes itself.
+    $DB->delete_records('annotatepdfseminars_document', ['activityid' => $id]);
     $DB->delete_records('annotatepdfseminars', ['id' => $id]);
     return true;
+}
+
+/**
+ * Serve a Document's PDF to people who can view the Activity.
+ *
+ * @param stdClass $course The course.
+ * @param stdClass $cm The Activity's course module.
+ * @param context $context The Activity's context.
+ * @param string $filearea The file area.
+ * @param array $args The remaining path: Document id, then file name.
+ * @param bool $forcedownload Whether to force a download.
+ * @param array $options Options for sending the file.
+ * @return bool False if the file was not found; otherwise the file is sent.
+ */
+function annotatepdfseminars_pluginfile($course, $cm, $context, $filearea, array $args, $forcedownload,
+        array $options = []) {
+    if ($context->contextlevel != CONTEXT_MODULE || $filearea !== \mod_annotatepdfseminars\documents::FILEAREA) {
+        return false;
+    }
+    require_login($course, true, $cm);
+    require_capability('mod/annotatepdfseminars:view', $context);
+
+    $documentid = (int) array_shift($args);
+    $filename = array_pop($args);
+    $file = get_file_storage()->get_file($context->id, 'mod_annotatepdfseminars', $filearea, $documentid, '/', $filename);
+    if (!$file || $file->is_directory()) {
+        return false;
+    }
+    send_stored_file($file, null, 0, $forcedownload, $options);
 }

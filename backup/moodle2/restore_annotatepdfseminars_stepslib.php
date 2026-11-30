@@ -32,7 +32,10 @@ class restore_annotatepdfseminars_activity_structure_step extends restore_activi
      * @return restore_path_element[]
      */
     protected function define_structure() {
-        $paths = [new restore_path_element('annotatepdfseminars', '/activity/annotatepdfseminars')];
+        $paths = [
+            new restore_path_element('annotatepdfseminars', '/activity/annotatepdfseminars'),
+            new restore_path_element('annotatepdfseminars_document', '/activity/annotatepdfseminars/documents/document'),
+        ];
         return $this->prepare_activity_structure($paths);
     }
 
@@ -52,9 +55,26 @@ class restore_annotatepdfseminars_activity_structure_step extends restore_activi
     }
 
     /**
-     * Restore files once the Activity exists.
+     * Restore a Document.
+     *
+     * @param array $data The backed-up Document.
+     */
+    protected function process_annotatepdfseminars_document($data) {
+        global $DB;
+
+        $data = (object) $data;
+        $oldid = $data->id;
+        $data->activityid = $this->get_new_parentid('annotatepdfseminars');
+        $newid = $DB->insert_record('annotatepdfseminars_document', $data);
+        $this->set_mapping('annotatepdfseminars_document', $oldid, $newid, true);
+    }
+
+    /**
+     * Restore files once the Activity and its Documents exist.
      */
     protected function after_execute() {
         $this->add_related_files('mod_annotatepdfseminars', 'intro', null);
+        $this->add_related_files('mod_annotatepdfseminars', \mod_annotatepdfseminars\documents::FILEAREA,
+            'annotatepdfseminars_document');
     }
 }
