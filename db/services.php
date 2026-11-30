@@ -27,7 +27,7 @@ defined('MOODLE_INTERNAL') || die();
 $functions = [
     'mod_annotatepdfseminars_add_annotation' => [
         'classname' => \mod_annotatepdfseminars\external\add_annotation::class,
-        'description' => 'Add a Highlight Annotation to a Document.',
+        'description' => 'Add an Annotation, a Highlight or an Area, to a Document.',
         'type' => 'write',
         'ajax' => true,
         'capabilities' => 'mod/annotatepdfseminars:annotate',

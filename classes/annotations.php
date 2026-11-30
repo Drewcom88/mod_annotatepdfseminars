@@ -27,6 +27,12 @@ class annotations {
     /** @var string The table holding Annotations. */
     public const TABLE = 'annotatepdfseminars_annot';
 
+    /** @var string The kind of Annotation whose mark is a selected passage of text. */
+    public const HIGHLIGHT = 'highlight';
+
+    /** @var string The kind of Annotation whose mark is a box drawn on a page. */
+    public const AREA = 'area';
+
     /** @var \stdClass The Document. */
     private readonly \stdClass $document;
 
@@ -55,12 +61,41 @@ class annotations {
      * @return int The new Annotation's id.
      */
     public function add_highlight(int $page, array $rects, string $quote, string $comment): int {
+        $quote = trim($quote);
+        if ($quote === '') {
+            throw new \invalid_parameter_exception('A Highlight needs the text it marks.');
+        }
+        return $this->add(self::HIGHLIGHT, $page, $rects, $quote, $comment);
+    }
+
+    /**
+     * Add the current user's Area: a box on a page, with their comment.
+     *
+     * @param int $page The page number, from 1.
+     * @param array $box The box, with x, y, width and height as fractions of the page.
+     * @param string $comment The comment, as plain text.
+     * @return int The new Annotation's id.
+     */
+    public function add_area(int $page, array $box, string $comment): int {
+        return $this->add(self::AREA, $page, [$box], null, $comment);
+    }
+
+    /**
+     * Add one of the current user's Annotations.
+     *
+     * @param string $kind HIGHLIGHT or AREA.
+     * @param int $page The page number, from 1.
+     * @param array $rects The mark's rectangles, as fractions of the page.
+     * @param string|null $quote The highlighted text, for a Highlight.
+     * @param string $comment The comment, as plain text.
+     * @return int The new Annotation's id.
+     */
+    private function add(string $kind, int $page, array $rects, ?string $quote, string $comment): int {
         global $DB, $USER;
 
         require_capability('mod/annotatepdfseminars:annotate', $this->cm->context);
-        $quote = trim($quote);
-        if ($page < 1 || $quote === '') {
-            throw new \invalid_parameter_exception('A Highlight needs a page and the text it marks.');
+        if ($page < 1) {
+            throw new \invalid_parameter_exception('A mark must be on a page.');
         }
         $rects = self::clean_rects($rects);
         $comment = trim($comment);
@@ -72,6 +107,7 @@ class annotations {
         $id = $DB->insert_record(self::TABLE, (object) [
             'documentid' => $this->document->id,
             'userid' => $USER->id,
+            'kind' => $kind,
             'page' => $page,
             'rects' => json_encode($rects),
             'quote' => $quote,
@@ -90,7 +126,7 @@ class annotations {
     /**
      * List the Document's Annotations as the current user sees them.
      *
-     * @return \stdClass[] Each with id, page, rects, quote, author, isown, isteacher and commenthtml.
+     * @return \stdClass[] Each with id, kind, page, rects, quote, author, isown, isteacher and commenthtml.
      */
     public function list(): array {
         global $DB, $USER;
@@ -109,6 +145,7 @@ class annotations {
 
         return array_values(array_map(fn(\stdClass $record) => (object) [
             'id' => (int) $record->id,
+            'kind' => $record->kind,
             'page' => (int) $record->page,
             'rects' => json_decode($record->rects, true),
             'quote' => $record->quote,

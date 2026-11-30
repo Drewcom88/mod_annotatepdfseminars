@@ -69,5 +69,14 @@ function xmldb_annotatepdfseminars_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026113003, 'annotatepdfseminars');
     }
 
+    if ($oldversion < 2026113007) {
+        $table = new xmldb_table('annotatepdfseminars_annot');
+        $field = new xmldb_field('kind', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'highlight', 'userid');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_mod_savepoint(true, 2026113007, 'annotatepdfseminars');
+    }
+
     return true;
 }

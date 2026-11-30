@@ -120,10 +120,9 @@ final class backup_restore_test extends \advanced_testcase {
         $document = $generator->get_plugin_generator('mod_annotatepdfseminars')->create_document(['cmid' => $cm->id]);
         $student = $generator->create_and_enrol($course, 'student');
         $this->setUser($student);
-        (new \mod_annotatepdfseminars\annotations($cm, $document->id))->add_highlight(
+        (new \mod_annotatepdfseminars\annotations($cm, $document->id))->add_area(
             2,
-            [['x' => 0.1, 'y' => 0.1, 'width' => 0.5, 'height' => 0.03]],
-            'The argument',
+            ['x' => 0.1, 'y' => 0.1, 'width' => 0.5, 'height' => 0.3],
             'Why here?'
         );
         $this->setAdminUser();
@@ -146,7 +145,8 @@ final class backup_restore_test extends \advanced_testcase {
         $annotation = reset($annotations);
         $this->assertEquals($student->id, $annotation->userid);
         $this->assertEquals(2, $annotation->page);
-        $this->assertSame('The argument', $annotation->quote);
+        $this->assertSame(\mod_annotatepdfseminars\annotations::AREA, $annotation->kind);
+        $this->assertNull($annotation->quote);
         $this->assertSame('Why here?', $annotation->comment);
     }
 

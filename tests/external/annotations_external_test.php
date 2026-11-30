@@ -58,7 +58,7 @@ final class annotations_external_test extends \advanced_testcase {
      * @return array The web service's result.
      */
     private function add(int $cmid, int $documentid): array {
-        $result = add_annotation::execute($cmid, $documentid, 1, self::RECTS, 'Week three', 'A comment');
+        $result = add_annotation::execute($cmid, $documentid, 'highlight', 1, self::RECTS, 'Week three', 'A comment');
         return external_api::clean_returnvalue(add_annotation::execute_returns(), $result);
     }
 
@@ -88,5 +88,16 @@ final class annotations_external_test extends \advanced_testcase {
 
         $this->expectException(\dml_missing_record_exception::class);
         $this->add($other->cmid, $this->document->id);
+    }
+
+    public function test_an_area_is_added_through_the_web_service(): void {
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
+
+        external_api::clean_returnvalue(add_annotation::execute_returns(), add_annotation::execute($this->activity->cmid,
+            $this->document->id, 'area', 2, [['x' => 0.2, 'y' => 0.2, 'width' => 0.3, 'height' => 0.3]], '', 'A figure'));
+        $result = external_api::clean_returnvalue(get_annotations::execute_returns(),
+            get_annotations::execute($this->activity->cmid, $this->document->id));
+
+        $this->assertSame('area', $result['annotations'][0]['kind']);
     }
 }

@@ -39,6 +39,7 @@
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="documentid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The author."/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="highlight" SEQUENCE="false" COMMENT="highlight or area."/>
         <FIELD NAME="page" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Page number, from 1."/>
         <FIELD NAME="rects" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="JSON list of the mark's rectangles, as fractions of the page's width and height."/>
         <FIELD NAME="quote" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="The highlighted text, for a Highlight."/>

@@ -163,4 +163,69 @@ final class annotations_test extends \advanced_testcase {
         $this->expectException(\invalid_parameter_exception::class);
         (new annotations($this->cm, $this->document->id))->add_highlight($page, $rects, $quote, 'A comment');
     }
+
+    public function test_an_area_marks_a_box_on_a_page_and_is_listed_as_an_area(): void {
+        $this->become('student', ['firstname' => 'Bea', 'lastname' => 'Brown']);
+        $box = ['x' => 0.2, 'y' => 0.4, 'width' => 0.3, 'height' => 0.25];
+        (new annotations($this->cm, $this->document->id))->add_area(2, $box, 'What does this figure show?');
+        (new annotations($this->cm, $this->document->id))->add_highlight(1, self::RECTS, 'Week three', 'A passage.');
+
+        $this->become('student');
+        $listed = (new annotations($this->cm, $this->document->id))->list();
+
+        $areas = array_values(array_filter($listed, fn($annotation) => $annotation->kind === annotations::AREA));
+        $this->assertCount(1, $areas);
+        $this->assertSame(2, $areas[0]->page);
+        $this->assertEquals([$box], $areas[0]->rects);
+        $this->assertNull($areas[0]->quote);
+        $this->assertSame('Bea Brown', $areas[0]->author);
+        $this->assertStringContainsString('What does this figure show?', $areas[0]->commenthtml);
+        $highlights = array_filter($listed, fn($annotation) => $annotation->kind === annotations::HIGHLIGHT);
+        $this->assertCount(1, $highlights);
+    }
+
+    /**
+     * Areas that do not mark a box on a page.
+     *
+     * @return array
+     */
+    public static function invalid_areas(): array {
+        return [
+            'page zero' => [0, ['x' => 0.1, 'y' => 0.1, 'width' => 0.2, 'height' => 0.2], 'A comment'],
+            'off the page' => [1, ['x' => 0.9, 'y' => 0.1, 'width' => 0.2, 'height' => 0.2], 'A comment'],
+            'no size' => [1, ['x' => 0.1, 'y' => 0.1, 'width' => 0, 'height' => 0.2], 'A comment'],
+        ];
+    }
+
+    /**
+     * Each kind of invalid Area is refused.
+     *
+     * @dataProvider invalid_areas
+     * @param int $page The page.
+     * @param array $box The box.
+     * @param string $comment The comment.
+     */
+    public function test_an_area_must_mark_a_box_on_a_page(int $page, array $box, string $comment): void {
+        $this->become('student');
+
+        $this->expectException(\invalid_parameter_exception::class);
+        (new annotations($this->cm, $this->document->id))->add_area($page, $box, $comment);
+    }
+
+    public function test_an_area_needs_a_comment_and_permission_to_annotate(): void {
+        global $DB;
+        $box = ['x' => 0.1, 'y' => 0.1, 'width' => 0.2, 'height' => 0.2];
+        $this->become('student');
+        try {
+            (new annotations($this->cm, $this->document->id))->add_area(1, $box, ' ');
+            $this->fail('An Area without a comment was accepted.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('commentrequired', $e->errorcode);
+        }
+
+        $studentrole = $DB->get_field('role', 'id', ['shortname' => 'student']);
+        assign_capability('mod/annotatepdfseminars:annotate', CAP_PROHIBIT, $studentrole, $this->cm->context->id);
+        $this->expectException(\required_capability_exception::class);
+        (new annotations($this->cm, $this->document->id))->add_area(1, $box, 'A comment');
+    }
 }

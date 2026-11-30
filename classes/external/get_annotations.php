@@ -83,6 +83,7 @@ class get_annotations extends external_api {
         return new external_single_structure([
             'annotations' => new external_multiple_structure(new external_single_structure([
                 'id' => new external_value(PARAM_INT, 'The Annotation\'s id'),
+                'kind' => new external_value(PARAM_ALPHA, 'highlight or area'),
                 'page' => new external_value(PARAM_INT, 'The page number, from 1'),
                 'rects' => new external_multiple_structure(self::rect_structure(), 'The mark\'s rectangles'),
                 'quote' => new external_value(PARAM_RAW, 'The highlighted text', VALUE_OPTIONAL),

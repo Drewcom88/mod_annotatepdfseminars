@@ -24,7 +24,7 @@ use core_external\external_value;
 use mod_annotatepdfseminars\annotations;
 
 /**
- * Add a Highlight Annotation to a Document.
+ * Add an Annotation, a Highlight or an Area, to a Document.
  *
  * @package    mod_annotatepdfseminars
  * @copyright  2026 Obline Education <https://obline.org>
@@ -40,27 +40,30 @@ class add_annotation extends external_api {
         return new external_function_parameters([
             'cmid' => new external_value(PARAM_INT, 'The Activity\'s course module id'),
             'documentid' => new external_value(PARAM_INT, 'The Document\'s id'),
+            'kind' => new external_value(PARAM_ALPHA, 'highlight or area'),
             'page' => new external_value(PARAM_INT, 'The page number, from 1'),
             'rects' => new external_multiple_structure(get_annotations::rect_structure(), 'The mark\'s rectangles'),
-            'quote' => new external_value(PARAM_RAW, 'The highlighted text'),
+            'quote' => new external_value(PARAM_RAW, 'The highlighted text, for a Highlight'),
             'comment' => new external_value(PARAM_RAW, 'The comment, as plain text'),
         ]);
     }
 
     /**
-     * Add the current user's Highlight.
+     * Add the current user's Annotation.
      *
      * @param int $cmid The Activity's course module id.
      * @param int $documentid The Document's id.
+     * @param string $kind highlight or area.
      * @param int $page The page number.
-     * @param array $rects The mark's rectangles.
-     * @param string $quote The highlighted text.
+     * @param array $rects The mark's rectangles; one for an Area.
+     * @param string $quote The highlighted text, for a Highlight.
      * @param string $comment The comment.
      * @return array The new Annotation's id.
      */
     public static function execute(
         int $cmid,
         int $documentid,
+        string $kind,
         int $page,
         array $rects,
         string $quote,
@@ -69,6 +72,7 @@ class add_annotation extends external_api {
         $params = self::validate_parameters(self::execute_parameters(), compact(
             'cmid',
             'documentid',
+            'kind',
             'page',
             'rects',
             'quote',
@@ -79,7 +83,14 @@ class add_annotation extends external_api {
         require_capability('mod/annotatepdfseminars:view', $cm->context);
 
         $annotations = new annotations($cm, $params['documentid']);
-        $id = $annotations->add_highlight($params['page'], $params['rects'], $params['quote'], $params['comment']);
+        $id = match ($params['kind']) {
+            annotations::HIGHLIGHT => $annotations->add_highlight($params['page'], $params['rects'], $params['quote'],
+                $params['comment']),
+            annotations::AREA => count($params['rects']) === 1
+                ? $annotations->add_area($params['page'], $params['rects'][0], $params['comment'])
+                : throw new \invalid_parameter_exception('An Area is one rectangle.'),
+            default => throw new \invalid_parameter_exception('Unknown kind of Annotation.'),
+        };
         return ['id' => $id];
     }
 

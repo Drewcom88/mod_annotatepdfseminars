@@ -44,7 +44,7 @@ class backup_annotatepdfseminars_activity_structure_step extends backup_activity
         $annotation = new backup_nested_element(
             'annotation',
             ['id'],
-            ['userid', 'page', 'rects', 'quote', 'comment', 'timecreated', 'timemodified']
+            ['userid', 'kind', 'page', 'rects', 'quote', 'comment', 'timecreated', 'timemodified']
         );
         $activity->add_child($documents);
         $documents->add_child($document);
