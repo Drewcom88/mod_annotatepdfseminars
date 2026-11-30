@@ -63,9 +63,10 @@ if (!empty($activity->timeclose)) {
 }
 
 $documents = new \mod_annotatepdfseminars\documents($cm);
+$documenturl = '/mod/annotatepdfseminars/document.php';
 $listed = array_map(fn($document) => [
     'title' => format_string($document->title, true, ['context' => $context]),
-    'url' => (new moodle_url('/mod/annotatepdfseminars/document.php', ['id' => $cm->id, 'documentid' => $document->id]))->out(false),
+    'url' => (new moodle_url($documenturl, ['id' => $cm->id, 'documentid' => $document->id]))->out(false),
 ], $documents->list());
 $addbutton = '';
 if (has_capability('mod/annotatepdfseminars:managedocuments', $context)) {
