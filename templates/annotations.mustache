@@ -17,42 +17,45 @@
 {{!
     @template mod_annotatepdfseminars/annotations
 
-    The Annotations on a Document, listed in the viewer's sidebar.
+    The Annotations on a Document, listed in the viewer's sidebar: grouped by page in reading order,
+    or newest first.
 
     Example context (json):
     {
-        "annotations": [
+        "hasannotations": true,
+        "newestfirst": false,
+        "groups": [
             {
-                "id": 1,
                 "page": 1,
-                "author": "Bea Brown",
-                "isown": false,
-                "isteacher": true,
-                "isarea": false,
-                "quote": "Week three reading",
-                "commenthtml": "<p>Why does the author start here?</p>"
+                "iscurrent": true,
+                "annotations": [
+                    {"id": 1, "page": 1, "author": "Bea Brown", "isown": false, "isteacher": false, "isarea": false,
+                     "quote": "Week three reading", "commenthtml": "<p>Why start here?</p>"}
+                ]
             }
         ],
-        "hasannotations": true
+        "annotations": []
     }
 }}
 {{#hasannotations}}
-<ol class="list-unstyled mb-0">
-    {{#annotations}}
-    <li class="card mb-2{{#isown}} mod_annotatepdfseminars-own{{/isown}}" data-region="annotation" data-id="{{id}}">
-        <div class="card-body p-2">
-            <div class="mod_annotatepdfseminars-byline small">
-                <strong data-region="author">{{author}}</strong>
-                {{#isarea}}<span class="badge bg-light text-dark border">{{#str}} area, mod_annotatepdfseminars {{/str}}</span>{{/isarea}}
-                {{#isteacher}}<span class="badge bg-primary text-white">{{#str}} teacherbadge, mod_annotatepdfseminars {{/str}}</span>{{/isteacher}}
-                <span class="text-muted mod_annotatepdfseminars-pagelabel">{{#str}} pagex, mod_annotatepdfseminars, {{page}} {{/str}}</span>
-            </div>
-            {{#quote}}<blockquote class="mod_annotatepdfseminars-quote small mb-1">{{quote}}</blockquote>{{/quote}}
-            <div class="mod_annotatepdfseminars-comment">{{{commenthtml}}}</div>
-        </div>
-    </li>
-    {{/annotations}}
-</ol>
+    {{#newestfirst}}
+    <ol class="list-unstyled mb-0">
+        {{#annotations}}{{> mod_annotatepdfseminars/annotation }}{{/annotations}}
+    </ol>
+    {{/newestfirst}}
+    {{^newestfirst}}
+    {{#groups}}
+    <section class="mb-2" data-region="pagegroup" data-page="{{page}}" {{#iscurrent}}aria-current="page"{{/iscurrent}}>
+        <h4 class="h6 mod_annotatepdfseminars-pageheading" data-region="pageheading">
+            {{#str}} pagex, mod_annotatepdfseminars, {{page}} {{/str}}
+            {{#iscurrent}}<span class="badge bg-secondary">{{#str}} currentpage, mod_annotatepdfseminars {{/str}}</span>{{/iscurrent}}
+        </h4>
+        <ol class="list-unstyled mb-0">
+            {{#annotations}}{{> mod_annotatepdfseminars/annotation }}{{/annotations}}
+        </ol>
+    </section>
+    {{/groups}}
+    {{/newestfirst}}
 {{/hasannotations}}
 {{^hasannotations}}
 <p class="text-muted">{{#str}} noannotations, mod_annotatepdfseminars {{/str}}</p>

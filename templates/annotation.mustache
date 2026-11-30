@@ -1,0 +1,46 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_annotatepdfseminars/annotation
+
+    One Annotation in the viewer's sidebar.
+
+    Example context (json):
+    {
+        "id": 1,
+        "page": 2,
+        "author": "Bea Brown",
+        "isown": false,
+        "isteacher": true,
+        "isarea": false,
+        "quote": "Week three reading",
+        "commenthtml": "<p>Why does the author start here?</p>"
+    }
+}}
+<li class="card mb-2{{#isown}} mod_annotatepdfseminars-own{{/isown}}" data-region="annotation" data-id="{{id}}">
+    <div class="card-body p-2">
+        <div class="mod_annotatepdfseminars-byline small">
+            <strong data-region="author">{{author}}</strong>
+            {{#isarea}}<span class="badge bg-light text-dark border">{{#str}} area, mod_annotatepdfseminars {{/str}}</span>{{/isarea}}
+            {{#isteacher}}<span class="badge bg-primary text-white">{{#str}} teacherbadge, mod_annotatepdfseminars {{/str}}</span>{{/isteacher}}
+            <button type="button" class="btn btn-link btn-sm p-0 mod_annotatepdfseminars-pagelabel"
+                    data-action="showannotation" data-id="{{id}}" data-page="{{page}}">{{#str}} showonpage, mod_annotatepdfseminars, {{page}} {{/str}}</button>
+        </div>
+        {{#quote}}<blockquote class="mod_annotatepdfseminars-quote small mb-1">{{quote}}</blockquote>{{/quote}}
+        <div class="mod_annotatepdfseminars-comment">{{{commenthtml}}}</div>
+    </div>
+</li>

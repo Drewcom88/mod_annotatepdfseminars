@@ -228,4 +228,18 @@ final class annotations_test extends \advanced_testcase {
         $this->expectException(\required_capability_exception::class);
         (new annotations($this->cm, $this->document->id))->add_area(1, $box, 'A comment');
     }
+
+    public function test_annotations_are_listed_in_reading_order(): void {
+        $this->become('student');
+        $annotations = new annotations($this->cm, $this->document->id);
+        $box = fn(float $x, float $y) => ['x' => $x, 'y' => $y, 'width' => 0.1, 'height' => 0.05];
+        $annotations->add_area(2, $box(0.1, 0.1), 'Page two, top');
+        $annotations->add_area(1, $box(0.5, 0.6), 'Page one, lower right');
+        $annotations->add_area(1, $box(0.1, 0.6), 'Page one, lower left');
+        $annotations->add_highlight(1, [$box(0.3, 0.2)], 'Week three', 'Page one, top');
+
+        $comments = array_map(fn($annotation) => strip_tags($annotation->commenthtml), $annotations->list());
+
+        $this->assertSame(['Page one, top', 'Page one, lower left', 'Page one, lower right', 'Page two, top'], $comments);
+    }
 }

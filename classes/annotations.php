@@ -126,7 +126,7 @@ class annotations {
     /**
      * List the Document's Annotations as the current user sees them.
      *
-     * @return \stdClass[] Each with id, kind, page, rects, quote, author, isown, isteacher and commenthtml.
+     * @return \stdClass[] In reading order, each with id, kind, page, rects, quote, author, isown, isteacher and commenthtml.
      */
     public function list(): array {
         global $DB, $USER;
@@ -143,7 +143,7 @@ class annotations {
 
         $teachers = get_users_by_capability($this->cm->context, 'mod/annotatepdfseminars:showasteacher', 'u.id');
 
-        return array_values(array_map(fn(\stdClass $record) => (object) [
+        $listed = array_values(array_map(fn(\stdClass $record) => (object) [
             'id' => (int) $record->id,
             'kind' => $record->kind,
             'page' => (int) $record->page,
@@ -154,6 +154,11 @@ class annotations {
             'isteacher' => isset($teachers[$record->userid]),
             'commenthtml' => self::comment_html($record->comment, $this->cm->context),
         ], $records));
+
+        // Reading order: by page, then from the top of the mark, then from its left.
+        usort($listed, fn(\stdClass $a, \stdClass $b) => [$a->page, self::top($a), self::left($a), $a->id]
+            <=> [$b->page, self::top($b), self::left($b), $b->id]);
+        return $listed;
     }
 
     /**
@@ -199,5 +204,27 @@ class annotations {
             $clean[] = $rect;
         }
         return $clean;
+    }
+
+    /**
+     * The top edge of an Annotation's mark.
+     *
+     * @param \stdClass $annotation A listed Annotation.
+     * @return float As a fraction of the page.
+     */
+    private static function top(\stdClass $annotation): float {
+        return min(array_column($annotation->rects, 'y'));
+    }
+
+    /**
+     * The left edge of the topmost part of an Annotation's mark.
+     *
+     * @param \stdClass $annotation A listed Annotation.
+     * @return float As a fraction of the page.
+     */
+    private static function left(\stdClass $annotation): float {
+        $rects = $annotation->rects;
+        usort($rects, fn($a, $b) => [$a['y'], $a['x']] <=> [$b['y'], $b['x']]);
+        return $rects[0]['x'];
     }
 }

@@ -35,6 +35,12 @@ class behat_mod_annotatepdfseminars_generator extends behat_generator_base {
                 'required' => ['activity'],
                 'switchids' => ['activity' => 'cmid'],
             ],
+            'annotations' => [
+                'singular' => 'annotation',
+                'datagenerator' => 'annotation',
+                'required' => ['document', 'user', 'comment'],
+                'switchids' => ['document' => 'documentid', 'user' => 'userid'],
+            ],
         ];
     }
 
@@ -59,5 +65,21 @@ class behat_mod_annotatepdfseminars_generator extends behat_generator_base {
             throw new Exception("There is no Seminar reading called '{$name}'.");
         }
         return (int) $cmid;
+    }
+
+    /**
+     * Find a Document's id by its title.
+     *
+     * @param string $title The Document's title.
+     * @return int The Document's id.
+     */
+    protected function get_document_id(string $title): int {
+        global $DB;
+
+        $id = $DB->get_field('annotatepdfseminars_document', 'id', ['title' => $title]);
+        if (!$id) {
+            throw new Exception("There is no Document called '{$title}'.");
+        }
+        return (int) $id;
     }
 }

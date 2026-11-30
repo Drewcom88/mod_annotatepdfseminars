@@ -100,6 +100,7 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
     const markAreaButton = root.querySelector('[data-action="markarea"]');
     const drawLayer = root.querySelector('[data-region="drawlayer"]');
     const drawStatus = root.querySelector('[data-region="drawstatus"]');
+    const newestFirst = root.querySelector('[data-region="newestfirst"]');
 
     let pdfjs = null;
     let pdf = null;
@@ -108,12 +109,14 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
     let annotations = [];
     let pending = null;
     let drawer = null;
+    let selectedId = null;
 
     const drawMarks = () => {
         marks.replaceChildren(...annotations.filter(a => a.page === current).flatMap(a => a.rects.map(rect => {
             const mark = document.createElement('div');
             mark.className = 'mod_annotatepdfseminars-mark' + (a.isown ? ' mod_annotatepdfseminars-mark-own' : '')
-                + (a.kind === 'area' ? ' mod_annotatepdfseminars-mark-area' : '');
+                + (a.kind === 'area' ? ' mod_annotatepdfseminars-mark-area' : '')
+                + (a.id === selectedId ? ' mod_annotatepdfseminars-mark-selected' : '');
             mark.dataset.id = a.id;
             Object.assign(mark.style, {
                 left: `${rect.x * 100}%`,
@@ -125,13 +128,38 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
         })));
     };
 
-    const refreshAnnotations = async() => {
-        annotations = await getAnnotations(cmid, documentid);
+    /**
+     * List the Annotations in the sidebar: by page in reading order, or newest first.
+     */
+    const renderList = async() => {
+        const entries = annotations.map(a => ({...a, isarea: a.kind === 'area'}));
+        const groups = [];
+        for (const entry of entries) {
+            const last = groups[groups.length - 1];
+            if (last && last.page === entry.page) {
+                last.annotations.push(entry);
+            } else {
+                groups.push({page: entry.page, iscurrent: entry.page === current, annotations: [entry]});
+            }
+        }
         const {html, js} = await Templates.renderForPromise('mod_annotatepdfseminars/annotations', {
-            annotations: annotations.map(a => ({...a, isarea: a.kind === 'area'})),
-            hasannotations: annotations.length > 0,
+            hasannotations: entries.length > 0,
+            newestfirst: newestFirst.checked,
+            groups,
+            annotations: [...entries].sort((a, b) => b.id - a.id),
         });
         Templates.replaceNodeContents(list, html, js);
+
+        // Bring the current page's Annotations into view within the sidebar, without scrolling the page.
+        const group = list.querySelector('[data-region="pagegroup"][aria-current="page"]');
+        if (group && list.scrollHeight > list.clientHeight) {
+            list.scrollTop = group.offsetTop - list.offsetTop;
+        }
+    };
+
+    const refreshAnnotations = async() => {
+        annotations = await getAnnotations(cmid, documentid);
+        await renderList();
         drawMarks();
     };
 
@@ -169,6 +197,7 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
         await pdfjs.renderTextLayer({textContentSource: pdfPage.streamTextContent(), container: textLayer, viewport})
             .promise;
         drawMarks();
+        await renderList();
 
         const label = await getString('pagexofy', 'mod_annotatepdfseminars', {page: current, pages: pdf.numPages});
         status.textContent = label;
@@ -258,6 +287,18 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
             }
         });
     }
+
+    newestFirst.addEventListener('change', () => renderList().catch(Notification.exception));
+    list.addEventListener('click', e => {
+        const button = e.target.closest('[data-action="showannotation"]');
+        if (!button) {
+            return;
+        }
+        selectedId = Number(button.dataset.id);
+        const target = Number(button.dataset.page);
+        const shown = target === current ? Promise.resolve(drawMarks()) : show(target);
+        shown.then(() => page.scrollIntoView({block: 'nearest'})).catch(Notification.exception);
+    });
 
     try {
         pdfjs = await loadPdfjs();

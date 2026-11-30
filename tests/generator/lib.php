@@ -63,4 +63,32 @@ class mod_annotatepdfseminars_generator extends testing_module_generator {
             $this->set_user($previoususer);
         }
     }
+
+    /**
+     * Create an Annotation as a given person: an Area unless a quote is given.
+     *
+     * @param array|stdClass $record Must contain documentid, userid and comment; may contain page, quote, x, y,
+     *     width and height (fractions of the page).
+     * @return int The Annotation's id.
+     */
+    public function create_annotation($record): int {
+        global $DB, $USER;
+
+        $record = (array) $record + ['page' => 1, 'quote' => '', 'x' => 0.1, 'y' => 0.1, 'width' => 0.3, 'height' => 0.1];
+        $activityid = $DB->get_field('annotatepdfseminars_document', 'activityid', ['id' => $record['documentid']], MUST_EXIST);
+        [$course, $cm] = get_course_and_cm_from_instance($activityid, 'annotatepdfseminars');
+        $box = ['x' => (float) $record['x'], 'y' => (float) $record['y'],
+            'width' => (float) $record['width'], 'height' => (float) $record['height']];
+
+        $previoususer = $USER;
+        $this->set_user(core_user::get_user($record['userid'], '*', MUST_EXIST));
+        try {
+            $annotations = new \mod_annotatepdfseminars\annotations($cm, $record['documentid']);
+            return $record['quote'] === ''
+                ? $annotations->add_area((int) $record['page'], $box, $record['comment'])
+                : $annotations->add_highlight((int) $record['page'], [$box], $record['quote'], $record['comment']);
+        } finally {
+            $this->set_user($previoususer);
+        }
+    }
 }

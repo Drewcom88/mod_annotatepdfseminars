@@ -53,7 +53,13 @@
         </div>
         <section class="col-lg-4 mod_annotatepdfseminars-sidebar mt-3 mt-lg-0" role="region"
                 aria-labelledby="mod_annotatepdfseminars-annotations-heading">
-            <h3 id="mod_annotatepdfseminars-annotations-heading" class="h5">{{#str}} annotations, mod_annotatepdfseminars {{/str}}</h3>
+            <div class="mod_annotatepdfseminars-sidebarheader">
+                <h3 id="mod_annotatepdfseminars-annotations-heading" class="h5 mb-0">{{#str}} annotations, mod_annotatepdfseminars {{/str}}</h3>
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" id="mod_annotatepdfseminars-newestfirst" data-region="newestfirst">
+                    <label class="form-check-label" for="mod_annotatepdfseminars-newestfirst">{{#str}} newestfirst, mod_annotatepdfseminars {{/str}}</label>
+                </div>
+            </div>
             {{#canannotate}}
             <form class="card card-body mb-3" data-region="annotationform" hidden>
                 <blockquote class="mod_annotatepdfseminars-quote small" data-region="formquote"></blockquote>
@@ -65,7 +71,7 @@
                 </div>
             </form>
             {{/canannotate}}
-            <div data-region="annotations" aria-live="polite"></div>
+            <div class="mod_annotatepdfseminars-annotationlist" data-region="annotations"></div>
         </section>
     </div>
 </div>

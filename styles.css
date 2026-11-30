@@ -26,6 +26,11 @@
     background-color: rgba(255, 193, 7, .55);
 }
 
+.mod_annotatepdfseminars-mark-selected {
+    outline: 3px solid #0f6cbf;
+    outline-offset: 1px;
+}
+
 .mod_annotatepdfseminars-mark-area {
     background-color: rgba(255, 193, 7, .12);
     border: 2px solid rgba(255, 160, 0, .7);
@@ -125,4 +130,28 @@
 
 .mod_annotatepdfseminars-pagelabel {
     margin-left: auto;
+}
+
+.mod_annotatepdfseminars-sidebarheader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-bottom: .5rem;
+}
+
+.mod_annotatepdfseminars-pageheading {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+/* On wide screens the sidebar scrolls by itself, so it can follow the page without moving the page. */
+@media (min-width: 992px) {
+    .mod_annotatepdfseminars-annotationlist {
+        position: relative;
+        max-height: 75vh;
+        overflow-y: auto;
+    }
 }
