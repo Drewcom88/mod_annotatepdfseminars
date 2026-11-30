@@ -28,6 +28,7 @@
                 "author": "Bea Brown",
                 "isown": false,
                 "isteacher": true,
+                "isarea": false,
                 "quote": "Week three reading",
                 "commenthtml": "<p>Why does the author start here?</p>"
             }
@@ -42,6 +43,7 @@
         <div class="card-body p-2">
             <div class="mod_annotatepdfseminars-byline small">
                 <strong data-region="author">{{author}}</strong>
+                {{#isarea}}<span class="badge bg-light text-dark border">{{#str}} area, mod_annotatepdfseminars {{/str}}</span>{{/isarea}}
                 {{#isteacher}}<span class="badge bg-primary text-white">{{#str}} teacherbadge, mod_annotatepdfseminars {{/str}}</span>{{/isteacher}}
                 <span class="text-muted mod_annotatepdfseminars-pagelabel">{{#str}} pagex, mod_annotatepdfseminars, {{page}} {{/str}}</span>
             </div>

@@ -26,6 +26,38 @@
     background-color: rgba(255, 193, 7, .55);
 }
 
+.mod_annotatepdfseminars-mark-area {
+    background-color: rgba(255, 193, 7, .12);
+    border: 2px solid rgba(255, 160, 0, .7);
+}
+
+.mod_annotatepdfseminars-mark-area.mod_annotatepdfseminars-mark-own {
+    background-color: rgba(255, 193, 7, .22);
+    border-color: rgba(230, 120, 0, .9);
+}
+
+/* While drawing an Area, this layer takes the mouse so the text below is not selected. */
+.mod_annotatepdfseminars-drawlayer {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.mod_annotatepdfseminars-areadraft {
+    position: absolute;
+    z-index: 5;
+    border: 2px dashed #0f6cbf;
+    background-color: rgba(15, 108, 191, .1);
+    pointer-events: none;
+}
+
+.mod_annotatepdfseminars-areadraft:focus {
+    outline: 3px solid #0f6cbf;
+    outline-offset: 2px;
+}
+
 /* PDF.js's text layer: invisible text positioned over the canvas so it can be selected. */
 .mod_annotatepdfseminars-textlayer {
     position: absolute;

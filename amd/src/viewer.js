@@ -26,6 +26,7 @@ import {getString} from 'core/str';
 import Notification from 'core/notification';
 import Templates from 'core/templates';
 import {addAnnotation, getAnnotations} from 'mod_annotatepdfseminars/repository';
+import AreaDrawer from 'mod_annotatepdfseminars/areadrawer';
 
 /** The module name PDF.js's UMD build defines itself under; its path is configured by document.php. */
 const PDFJS_MODULE = 'pdfjs-dist/build/pdf';
@@ -96,6 +97,9 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
     const list = root.querySelector('[data-region="annotations"]');
     const annotateButton = root.querySelector('[data-action="annotate"]');
     const form = root.querySelector('[data-region="annotationform"]');
+    const markAreaButton = root.querySelector('[data-action="markarea"]');
+    const drawLayer = root.querySelector('[data-region="drawlayer"]');
+    const drawStatus = root.querySelector('[data-region="drawstatus"]');
 
     let pdfjs = null;
     let pdf = null;
@@ -103,11 +107,13 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
     let renderTask = null;
     let annotations = [];
     let pending = null;
+    let drawer = null;
 
     const drawMarks = () => {
         marks.replaceChildren(...annotations.filter(a => a.page === current).flatMap(a => a.rects.map(rect => {
             const mark = document.createElement('div');
-            mark.className = 'mod_annotatepdfseminars-mark' + (a.isown ? ' mod_annotatepdfseminars-mark-own' : '');
+            mark.className = 'mod_annotatepdfseminars-mark' + (a.isown ? ' mod_annotatepdfseminars-mark-own' : '')
+                + (a.kind === 'area' ? ' mod_annotatepdfseminars-mark-area' : '');
             mark.dataset.id = a.id;
             Object.assign(mark.style, {
                 left: `${rect.x * 100}%`,
@@ -121,8 +127,10 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
 
     const refreshAnnotations = async() => {
         annotations = await getAnnotations(cmid, documentid);
-        const {html, js} = await Templates.renderForPromise('mod_annotatepdfseminars/annotations',
-            {annotations, hasannotations: annotations.length > 0});
+        const {html, js} = await Templates.renderForPromise('mod_annotatepdfseminars/annotations', {
+            annotations: annotations.map(a => ({...a, isarea: a.kind === 'area'})),
+            hasannotations: annotations.length > 0,
+        });
         Templates.replaceNodeContents(list, html, js);
         drawMarks();
     };
@@ -132,6 +140,10 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
         previous.disabled = current <= 1;
         next.disabled = current >= pdf.numPages;
         hideAnnotateButton();
+        if (drawer?.active) {
+            drawer.clear();
+            closeForm();
+        }
 
         const pdfPage = await pdf.getPage(current);
         const unscaled = pdfPage.getViewport({scale: 1});
@@ -185,15 +197,17 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
             hideAnnotateButton();
             return;
         }
-        pending = {page: current, rects, quote};
+        pending = {kind: 'highlight', page: current, rects, quote};
         const last = rects[rects.length - 1];
         annotateButton.style.left = `${(last.x + last.width) * 100}%`;
         annotateButton.style.top = `${(last.y + last.height) * 100}%`;
         annotateButton.hidden = false;
     };
 
-    const openForm = () => {
-        form.querySelector('[data-region="formquote"]').textContent = pending.quote;
+    const openForm = async() => {
+        form.querySelector('[data-region="formquote"]').textContent = pending.kind === 'area'
+            ? await getString('areaonpage', 'mod_annotatepdfseminars', pending.page)
+            : pending.quote;
         form.hidden = false;
         hideAnnotateButton();
         form.querySelector('[data-region="comment"]').focus();
@@ -204,12 +218,23 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
         form.querySelector('[data-action="save"]').disabled = true;
         form.hidden = true;
         pending = null;
+        drawer?.clear();
     };
 
     if (annotateButton) {
         textLayer.addEventListener('mouseup', offerToAnnotate);
         textLayer.addEventListener('keyup', offerToAnnotate);
-        annotateButton.addEventListener('click', openForm);
+        annotateButton.addEventListener('click', () => openForm().catch(Notification.exception));
+        drawer = new AreaDrawer(page, drawLayer, drawStatus, box => {
+            pending = {kind: 'area', page: current, rects: [box], quote: ''};
+            openForm().catch(Notification.exception);
+        }, () => markAreaButton.focus());
+        markAreaButton.addEventListener('click', () => {
+            window.getSelection().removeAllRanges();
+            hideAnnotateButton();
+            closeForm();
+            drawer.start().catch(Notification.exception);
+        });
         const comment = form.querySelector('[data-region="comment"]');
         const save = form.querySelector('[data-action="save"]');
         comment.addEventListener('input', () => {

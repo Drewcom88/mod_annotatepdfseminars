@@ -36,25 +36,27 @@ export const getAnnotations = (cmid, documentid) => fetchMany([{
 }])[0].then(result => result.annotations);
 
 /**
- * Add a Highlight with its comment.
+ * Add an Annotation, a Highlight or an Area, with its comment.
  *
  * @param {number} cmid The Activity's course module id.
  * @param {number} documentid The Document's id.
- * @param {object} highlight The Highlight.
- * @param {number} highlight.page The page number, from 1.
- * @param {object[]} highlight.rects The passage's rectangles, as fractions of the page.
- * @param {string} highlight.quote The highlighted text.
- * @param {string} highlight.comment The comment.
+ * @param {object} annotation The Annotation.
+ * @param {string} annotation.kind highlight or area.
+ * @param {number} annotation.page The page number, from 1.
+ * @param {object[]} annotation.rects The mark's rectangles, as fractions of the page; one for an Area.
+ * @param {string} annotation.quote The highlighted text, or empty for an Area.
+ * @param {string} annotation.comment The comment.
  * @returns {Promise<object>} The new Annotation's id.
  */
-export const addAnnotation = (cmid, documentid, highlight) => fetchMany([{
+export const addAnnotation = (cmid, documentid, annotation) => fetchMany([{
     methodname: 'mod_annotatepdfseminars_add_annotation',
     args: {
         cmid,
         documentid,
-        page: highlight.page,
-        rects: highlight.rects,
-        quote: highlight.quote,
-        comment: highlight.comment,
+        kind: annotation.kind,
+        page: annotation.page,
+        rects: annotation.rects,
+        quote: annotation.quote,
+        comment: annotation.comment,
     },
 }])[0];

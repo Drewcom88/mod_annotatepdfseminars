@@ -98,4 +98,38 @@ class behat_mod_annotatepdfseminars extends behat_base {
             throw new \Behat\Mink\Exception\ExpectationException("'{$text}' is not on the Document's page.", $this->getSession());
         }
     }
+
+    /**
+     * Drag out an Area on the Document's current page with the mouse, after choosing "Mark an area".
+     *
+     * Corners are given as percentages of the page's width and height, such as "10% 40%".
+     *
+     * @When /^I draw an Area from "(?P<from_string>\d+% \d+%)" to "(?P<to_string>\d+% \d+%)" on the page$/
+     * @param string $from The first corner.
+     * @param string $to The opposite corner.
+     */
+    public function i_draw_an_area_on_the_page(string $from, string $to): void {
+        $this->ensure_element_exists('.mod_annotatepdfseminars-drawlayer', 'css_element');
+        [$fromx, $fromy] = array_map('floatval', explode(' ', str_replace('%', '', $from)));
+        [$tox, $toy] = array_map('floatval', explode(' ', str_replace('%', '', $to)));
+        $script = <<<'JS'
+            (function(fromx, fromy, tox, toy) {
+                const layer = document.querySelector('.mod_annotatepdfseminars-drawlayer');
+                const bounds = layer.getBoundingClientRect();
+                const point = (x, y) => ({
+                    clientX: bounds.left + bounds.width * x / 100,
+                    clientY: bounds.top + bounds.height * y / 100,
+                    bubbles: true,
+                    pointerId: 1,
+                    isPrimary: true,
+                });
+                layer.dispatchEvent(new PointerEvent('pointerdown', point(fromx, fromy)));
+                layer.dispatchEvent(new PointerEvent('pointermove', point((fromx + tox) / 2, (fromy + toy) / 2)));
+                layer.dispatchEvent(new PointerEvent('pointermove', point(tox, toy)));
+                layer.dispatchEvent(new PointerEvent('pointerup', point(tox, toy)));
+                return true;
+            })(ARGS)
+            JS;
+        $this->evaluate_script(str_replace('(ARGS)', '(' . implode(', ', [$fromx, $fromy, $tox, $toy]) . ')', $script));
+    }
 }

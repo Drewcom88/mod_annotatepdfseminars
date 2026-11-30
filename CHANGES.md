@@ -6,6 +6,7 @@
 - New activities are completed manually by default.
 - Teachers add PDF Documents to an activity; everyone sees the list and reads a Document page by page in the browser (PDF.js 3.11, with script evaluation disabled).
 - Anyone in the activity highlights a passage and comments on it; everyone sees the marks and a sidebar of Annotations under their authors' names, with a Teacher badge for teachers (new `annotate` and `showasteacher` capabilities).
+- Anyone can also mark an Area: a box drawn on a page with the mouse, or moved and resized with the keyboard, for figures, tables and scanned pages.
 - Annotations are covered by the Privacy API, logged as events, and included in backups with user data.
 - Backup and restore, and view events.
 - Supports Moodle 4.5 to 5.3.
