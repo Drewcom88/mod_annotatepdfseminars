@@ -24,6 +24,7 @@
 
 import {getString} from 'core/str';
 import Notification from 'core/notification';
+import Pending from 'core/pending';
 import Templates from 'core/templates';
 import {addAnnotation, addReply, getAnnotations} from 'mod_annotatepdfseminars/repository';
 import AreaDrawer from 'mod_annotatepdfseminars/areadrawer';
@@ -75,6 +76,17 @@ const selectionRects = (range, page) => {
             height: clamp((l.bottom - bounds.top) / bounds.height) - y,
         };
     }).filter(r => r.width > 0 && r.height > 0);
+};
+
+/**
+ * Run some asynchronous work, reporting any error, and tell Moodle (and so Behat) it is in progress until it ends.
+ *
+ * @param {Function} work A function returning a promise.
+ * @returns {Promise} Settles when the work has ended.
+ */
+const track = (work) => {
+    const pending = new Pending('mod_annotatepdfseminars/viewer');
+    return Promise.resolve().then(work).catch(Notification.exception).finally(() => pending.resolve());
 };
 
 /**
@@ -264,16 +276,16 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
     if (annotateButton) {
         textLayer.addEventListener('mouseup', offerToAnnotate);
         textLayer.addEventListener('keyup', offerToAnnotate);
-        annotateButton.addEventListener('click', () => openForm().catch(Notification.exception));
+        annotateButton.addEventListener('click', () => track(openForm));
         drawer = new AreaDrawer(page, drawLayer, drawStatus, box => {
             pending = {kind: 'area', page: current, rects: [box], quote: ''};
-            openForm().catch(Notification.exception);
+            track(openForm);
         }, () => markAreaButton.focus());
         markAreaButton.addEventListener('click', () => {
             window.getSelection().removeAllRanges();
             hideAnnotateButton();
             closeForm();
-            drawer.start().catch(Notification.exception);
+            track(() => drawer.start());
         });
         const comment = form.querySelector('[data-region="comment"]');
         const save = form.querySelector('[data-action="save"]');
@@ -281,25 +293,27 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
             save.disabled = comment.value.trim() === '';
         });
         form.querySelector('[data-action="cancel"]').addEventListener('click', closeForm);
-        form.addEventListener('submit', async(e) => {
+        form.addEventListener('submit', (e) => {
             e.preventDefault();
             if (!pending || comment.value.trim() === '') {
                 return;
             }
             save.disabled = true;
-            try {
-                await addAnnotation(cmid, documentid, {...pending, comment: comment.value});
+            track(async() => {
+                try {
+                    await addAnnotation(cmid, documentid, {...pending, comment: comment.value});
+                } catch (error) {
+                    save.disabled = false;
+                    throw error;
+                }
                 window.getSelection().removeAllRanges();
                 closeForm();
                 await refreshAnnotations();
-            } catch (error) {
-                save.disabled = false;
-                Notification.exception(error);
-            }
+            });
         });
     }
 
-    newestFirst.addEventListener('change', () => renderList().catch(Notification.exception));
+    newestFirst.addEventListener('change', () => track(renderList));
 
     /**
      * Show the reply form beneath an Annotation or Reply, replacing any other reply form.
@@ -322,26 +336,28 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
             replyForm.remove();
             button.focus();
         });
-        replyForm.addEventListener('submit', async(e) => {
+        replyForm.addEventListener('submit', (e) => {
             e.preventDefault();
             if (text.value.trim() === '') {
                 return;
             }
             post.disabled = true;
-            try {
-                await addReply(cmid, Number(replyForm.dataset.annotationid), text.value, Number(replyForm.dataset.parentid));
+            track(async() => {
+                try {
+                    await addReply(cmid, Number(replyForm.dataset.annotationid), text.value, Number(replyForm.dataset.parentid));
+                } catch (error) {
+                    post.disabled = false;
+                    throw error;
+                }
                 await refreshAnnotations();
-            } catch (error) {
-                post.disabled = false;
-                Notification.exception(error);
-            }
+            });
         });
         text.focus();
     };
     list.addEventListener('click', e => {
         const button = e.target.closest('[data-action="reply"]');
         if (button) {
-            openReplyForm(button).catch(Notification.exception);
+            track(() => openReplyForm(button));
         }
     });
     list.addEventListener('click', e => {
@@ -351,20 +367,29 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
         }
         selectedId = Number(button.dataset.id);
         const target = Number(button.dataset.page);
-        const shown = target === current ? Promise.resolve(drawMarks()) : show(target);
-        shown.then(() => page.scrollIntoView({block: 'nearest'})).catch(Notification.exception);
+        track(async() => {
+            if (target === current) {
+                drawMarks();
+            } else {
+                await show(target);
+            }
+            page.scrollIntoView({block: 'nearest'});
+        });
     });
 
+    const loading = new Pending('mod_annotatepdfseminars/viewer:load');
     try {
         pdfjs = await loadPdfjs();
         pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
         // Never let a PDF's fonts compile code (CVE-2024-4367).
         pdf = await pdfjs.getDocument({url: pdfUrl, isEvalSupported: false}).promise;
-        previous.addEventListener('click', () => show(current - 1).catch(Notification.exception));
-        next.addEventListener('click', () => show(current + 1).catch(Notification.exception));
+        previous.addEventListener('click', () => track(() => show(current - 1)));
+        next.addEventListener('click', () => track(() => show(current + 1)));
         await Promise.all([show(1), refreshAnnotations()]);
     } catch (error) {
         status.textContent = await getString('documentcouldnotload', 'mod_annotatepdfseminars');
         Notification.exception(error);
+    } finally {
+        loading.resolve();
     }
 };
