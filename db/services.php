@@ -32,6 +32,13 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'mod/annotatepdfseminars:annotate',
     ],
+    'mod_annotatepdfseminars_add_reply' => [
+        'classname' => \mod_annotatepdfseminars\external\add_reply::class,
+        'description' => 'Reply to an Annotation, or to a Reply in its thread.',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'mod/annotatepdfseminars:annotate',
+    ],
     'mod_annotatepdfseminars_get_annotations' => [
         'classname' => \mod_annotatepdfseminars\external\get_annotations::class,
         'description' => 'Get the Annotations on a Document.',

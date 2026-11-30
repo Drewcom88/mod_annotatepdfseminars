@@ -78,5 +78,24 @@ function xmldb_annotatepdfseminars_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026113007, 'annotatepdfseminars');
     }
 
+    if ($oldversion < 2026113008) {
+        $table = new xmldb_table('annotatepdfseminars_reply');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('annotationid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('parentid', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('comment', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('annotationid', XMLDB_KEY_FOREIGN, ['annotationid'], 'annotatepdfseminars_annot', ['id']);
+        $table->add_key('parentid', XMLDB_KEY_FOREIGN, ['parentid'], 'annotatepdfseminars_reply', ['id']);
+        $table->add_key('userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_mod_savepoint(true, 2026113008, 'annotatepdfseminars');
+    }
+
     return true;
 }

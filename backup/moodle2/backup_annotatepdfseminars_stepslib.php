@@ -46,10 +46,14 @@ class backup_annotatepdfseminars_activity_structure_step extends backup_activity
             ['id'],
             ['userid', 'kind', 'page', 'rects', 'quote', 'comment', 'timecreated', 'timemodified']
         );
+        $replies = new backup_nested_element('replies');
+        $reply = new backup_nested_element('reply', ['id'], ['parentid', 'userid', 'comment', 'timecreated', 'timemodified']);
         $activity->add_child($documents);
         $documents->add_child($document);
         $document->add_child($annotations);
         $annotations->add_child($annotation);
+        $annotation->add_child($replies);
+        $replies->add_child($reply);
 
         $activity->set_source_table('annotatepdfseminars', ['id' => backup::VAR_ACTIVITYID]);
         $document->set_source_table('annotatepdfseminars_document', ['activityid' => backup::VAR_PARENTID], 'sortorder, id');
@@ -57,7 +61,12 @@ class backup_annotatepdfseminars_activity_structure_step extends backup_activity
         if ($this->get_setting_value('userinfo')) {
             $annotation->set_source_table('annotatepdfseminars_annot', ['documentid' => backup::VAR_PARENTID], 'id');
         }
+        if ($this->get_setting_value('userinfo')) {
+            // Oldest first, so a Reply is always restored after the Reply it responds to.
+            $reply->set_source_table('annotatepdfseminars_reply', ['annotationid' => backup::VAR_PARENTID], 'id');
+        }
         $annotation->annotate_ids('user', 'userid');
+        $reply->annotate_ids('user', 'userid');
 
         $activity->annotate_files('mod_annotatepdfseminars', 'intro', null);
         $document->annotate_files('mod_annotatepdfseminars', \mod_annotatepdfseminars\documents::FILEAREA, 'id');

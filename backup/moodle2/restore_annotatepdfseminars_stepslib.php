@@ -41,6 +41,10 @@ class restore_annotatepdfseminars_activity_structure_step extends restore_activi
                 'annotatepdfseminars_annot',
                 '/activity/annotatepdfseminars/documents/document/annotations/annotation'
             );
+            $paths[] = new restore_path_element(
+                'annotatepdfseminars_reply',
+                '/activity/annotatepdfseminars/documents/document/annotations/annotation/replies/reply'
+            );
         }
         return $this->prepare_activity_structure($paths);
     }
@@ -92,6 +96,33 @@ class restore_annotatepdfseminars_activity_structure_step extends restore_activi
         }
         $newid = $DB->insert_record('annotatepdfseminars_annot', $data);
         $this->set_mapping('annotatepdfseminars_annot', $oldid, $newid);
+    }
+
+    /**
+     * Restore a Reply, if its author and the Reply it responds to are restored too.
+     *
+     * @param array $data The backed-up Reply.
+     */
+    protected function process_annotatepdfseminars_reply($data) {
+        global $DB;
+
+        $data = (object) $data;
+        $oldid = $data->id;
+        $data->annotationid = $this->get_new_parentid('annotatepdfseminars_annot');
+        $data->userid = $this->get_mappingid('user', $data->userid);
+        if (!$data->annotationid || !$data->userid) {
+            return;
+        }
+        if ($data->parentid) {
+            $data->parentid = $this->get_mappingid('annotatepdfseminars_reply', $data->parentid);
+            if (!$data->parentid) {
+                return;
+            }
+        } else {
+            $data->parentid = null;
+        }
+        $newid = $DB->insert_record('annotatepdfseminars_reply', $data);
+        $this->set_mapping('annotatepdfseminars_reply', $oldid, $newid);
     }
 
     /**

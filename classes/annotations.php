@@ -168,7 +168,7 @@ class annotations {
      * @param \context $context The Activity's context, for filters.
      * @return string HTML.
      */
-    private static function comment_html(string $comment, \context $context): string {
+    public static function comment_html(string $comment, \context $context): string {
         // Escape first, so FORMAT_MOODLE only adds line breaks and links and never runs the author's markup.
         return format_text(s($comment), FORMAT_MOODLE, ['context' => $context]);
     }

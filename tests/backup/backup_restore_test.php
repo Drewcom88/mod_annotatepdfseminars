@@ -113,6 +113,7 @@ final class backup_restore_test extends \advanced_testcase {
      * @return array The course module id and the Student.
      */
     private function annotated_activity(): array {
+        global $DB;
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
         $activity = $generator->create_module('annotatepdfseminars', ['course' => $course->id]);
@@ -125,6 +126,9 @@ final class backup_restore_test extends \advanced_testcase {
             ['x' => 0.1, 'y' => 0.1, 'width' => 0.5, 'height' => 0.3],
             'Why here?'
         );
+        $annotationid = $DB->get_field('annotatepdfseminars_annot', 'id', ['documentid' => $document->id]);
+        $replies = new \mod_annotatepdfseminars\replies($cm, $annotationid);
+        $replies->add('Which title?', $replies->add('Because of the title.'));
         $this->setAdminUser();
         return [$activity->cmid, $student];
     }
@@ -148,6 +152,9 @@ final class backup_restore_test extends \advanced_testcase {
         $this->assertSame(\mod_annotatepdfseminars\annotations::AREA, $annotation->kind);
         $this->assertNull($annotation->quote);
         $this->assertSame('Why here?', $annotation->comment);
+        $thread = (new \mod_annotatepdfseminars\replies($restoredcm, $annotation->id))->list();
+        $this->assertSame([1, 2], array_column($thread, 'depth'));
+        $this->assertSame($thread[0]->id, $thread[1]->parentid);
     }
 
     public function test_annotations_are_left_out_without_user_data(): void {

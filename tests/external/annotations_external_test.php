@@ -26,6 +26,7 @@ use core_external\external_api;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \mod_annotatepdfseminars\external\add_annotation
  * @covers     \mod_annotatepdfseminars\external\get_annotations
+ * @covers     \mod_annotatepdfseminars\external\add_reply
  */
 final class annotations_external_test extends \advanced_testcase {
     /** @var \stdClass The course. */
@@ -108,5 +109,39 @@ final class annotations_external_test extends \advanced_testcase {
         );
 
         $this->assertSame('area', $result['annotations'][0]['kind']);
+    }
+
+    public function test_replies_are_added_and_come_back_threaded_with_their_annotation(): void {
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
+        $annotation = $this->add($this->activity->cmid, $this->document->id);
+
+        $first = external_api::clean_returnvalue(add_reply::execute_returns(),
+            add_reply::execute($this->activity->cmid, $annotation['id'], 'Because of the title.', 0));
+        external_api::clean_returnvalue(add_reply::execute_returns(),
+            add_reply::execute($this->activity->cmid, $annotation['id'], 'Which title?', $first['id']));
+        $result = external_api::clean_returnvalue(get_annotations::execute_returns(),
+            get_annotations::execute($this->activity->cmid, $this->document->id));
+
+        $replies = $result['annotations'][0]['replies'];
+        $this->assertSame([1, 2], array_column($replies, 'depth'));
+        $this->assertSame($first['id'], $replies[1]['parentid']);
+    }
+
+    public function test_someone_outside_the_course_cannot_reply(): void {
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
+        $annotation = $this->add($this->activity->cmid, $this->document->id);
+        $this->setUser($this->getDataGenerator()->create_user());
+
+        $this->expectException(\require_login_exception::class);
+        add_reply::execute($this->activity->cmid, $annotation['id'], 'A reply', 0);
+    }
+
+    public function test_an_annotation_from_another_activity_cannot_be_replied_to(): void {
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
+        $annotation = $this->add($this->activity->cmid, $this->document->id);
+        $other = $this->getDataGenerator()->create_module('annotatepdfseminars', ['course' => $this->course->id]);
+
+        $this->expectException(\dml_missing_record_exception::class);
+        add_reply::execute($other->cmid, $annotation['id'], 'A reply', 0);
     }
 }

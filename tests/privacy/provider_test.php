@@ -124,4 +124,74 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
 
         $this->assertSame([], $this->remaining_comments());
     }
+
+    /**
+     * Add a Reply to the first Annotation's thread as a given person.
+     *
+     * @param \stdClass $user The person.
+     * @param string $comment The comment.
+     * @param int|null $parentid The Reply being responded to.
+     * @return int The Reply's id.
+     */
+    private function reply_as(\stdClass $user, string $comment, ?int $parentid = null): int {
+        global $DB;
+        $this->setUser($user);
+        $annotationid = $DB->get_field('annotatepdfseminars_annot', 'MIN(id)', ['documentid' => $this->document->id]);
+        $id = (new \mod_annotatepdfseminars\replies($this->cm, $annotationid))->add($comment, $parentid);
+        $this->setUser();
+        return $id;
+    }
+
+    /**
+     * The comments of the Replies on the Document.
+     *
+     * @return string[]
+     */
+    private function remaining_replies(): array {
+        global $DB;
+        return array_values($DB->get_fieldset('annotatepdfseminars_reply', 'comment'));
+    }
+
+    public function test_someone_who_only_replied_is_found_and_their_replies_exported(): void {
+        $dee = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        $this->reply_as($dee, 'Dee\'s reply');
+
+        $this->assertEquals([$this->cm->context->id], provider::get_contexts_for_userid($dee->id)->get_contextids());
+        $userlist = new userlist($this->cm->context, 'mod_annotatepdfseminars');
+        provider::get_users_in_context($userlist);
+        $this->assertContains((int) $dee->id, array_map('intval', $userlist->get_userids()));
+
+        provider::export_user_data(new approved_contextlist($dee, 'mod_annotatepdfseminars', [$this->cm->context->id]));
+        $data = writer::with_context($this->cm->context)->get_data([get_string('privacy:replies', 'annotatepdfseminars')]);
+        $this->assertSame('Dee\'s reply', $data->replies[0]->comment);
+        $this->assertSame('Chapter four', $data->replies[0]->document);
+    }
+
+    public function test_a_persons_replies_are_deleted_with_the_replies_beneath_them(): void {
+        $dee = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        $deesreply = $this->reply_as($dee, 'Dee\'s reply');
+        $this->reply_as($this->carl, 'Carl answers Dee', $deesreply);
+        $this->reply_as($this->carl, 'Carl\'s own reply');
+
+        provider::delete_data_for_user(new approved_contextlist($dee, 'mod_annotatepdfseminars', [$this->cm->context->id]));
+
+        $this->assertSame(['Carl\'s own reply'], $this->remaining_replies());
+    }
+
+    public function test_deleting_a_persons_annotation_deletes_its_thread(): void {
+        $this->reply_as($this->carl, 'Carl replies to Bea');
+
+        provider::delete_data_for_users(new approved_userlist($this->cm->context, 'mod_annotatepdfseminars', [$this->bea->id]));
+
+        $this->assertSame(['Carl\'s comment'], $this->remaining_comments());
+        $this->assertSame([], $this->remaining_replies());
+    }
+
+    public function test_everyones_replies_in_an_activity_are_deleted(): void {
+        $this->reply_as($this->carl, 'Carl replies to Bea');
+
+        provider::delete_data_for_all_users_in_context($this->cm->context);
+
+        $this->assertSame([], $this->remaining_replies());
+    }
 }

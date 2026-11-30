@@ -22,6 +22,7 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use mod_annotatepdfseminars\annotations;
+use mod_annotatepdfseminars\replies;
 
 /**
  * Get the Annotations on a Document, as the current user sees them.
@@ -57,7 +58,9 @@ class get_annotations extends external_api {
         require_capability('mod/annotatepdfseminars:view', $cm->context);
 
         $listed = (new annotations($cm, $params['documentid']))->list();
-        return ['annotations' => array_map(fn(\stdClass $annotation) => (array) $annotation, $listed)];
+        return ['annotations' => array_map(fn(\stdClass $annotation) => (array) $annotation + [
+            'replies' => array_map(fn(\stdClass $reply) => (array) $reply, (new replies($cm, $annotation->id))->list()),
+        ], $listed)];
     }
 
     /**
@@ -91,6 +94,16 @@ class get_annotations extends external_api {
                 'isown' => new external_value(PARAM_BOOL, 'Whether the current user wrote it'),
                 'isteacher' => new external_value(PARAM_BOOL, 'Whether its author carries the Teacher badge'),
                 'commenthtml' => new external_value(PARAM_RAW, 'The comment, as HTML'),
+                'replies' => new external_multiple_structure(new external_single_structure([
+                    'id' => new external_value(PARAM_INT, 'The Reply\'s id'),
+                    'parentid' => new external_value(PARAM_INT, 'The Reply it responds to; null for the Annotation',
+                        VALUE_OPTIONAL),
+                    'depth' => new external_value(PARAM_INT, 'Nesting depth: 1 for a Reply to the Annotation'),
+                    'author' => new external_value(PARAM_TEXT, 'The author\'s full name'),
+                    'isown' => new external_value(PARAM_BOOL, 'Whether the current user wrote it'),
+                    'isteacher' => new external_value(PARAM_BOOL, 'Whether its author carries the Teacher badge'),
+                    'commenthtml' => new external_value(PARAM_RAW, 'The comment, as HTML'),
+                ]), 'The thread, each Reply followed by the Replies to it'),
             ])),
         ]);
     }

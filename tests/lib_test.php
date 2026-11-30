@@ -66,17 +66,19 @@ final class lib_test extends \advanced_testcase {
         $cm = get_fast_modinfo($course)->get_cm($activity->cmid);
         $document = $this->getDataGenerator()->get_plugin_generator('mod_annotatepdfseminars')
             ->create_document(['cmid' => $cm->id]);
-        (new annotations($cm, $document->id))->add_highlight(
+        $annotationid = (new annotations($cm, $document->id))->add_highlight(
             1,
             [['x' => 0.1, 'y' => 0.1, 'width' => 0.5, 'height' => 0.03]],
             'Week three',
             'A comment'
         );
+        (new replies($cm, $annotationid))->add('A reply');
 
         annotatepdfseminars_delete_instance($activity->id);
 
         $this->assertFalse($DB->record_exists('annotatepdfseminars_document', ['activityid' => $activity->id]));
         $this->assertFalse($DB->record_exists('annotatepdfseminars_annot', ['documentid' => $document->id]));
+        $this->assertFalse($DB->record_exists('annotatepdfseminars_reply', ['annotationid' => $annotationid]));
     }
 
     public function test_supports(): void {

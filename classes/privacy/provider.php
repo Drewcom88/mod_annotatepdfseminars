@@ -25,7 +25,7 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 
 /**
- * Privacy provider for mod_annotatepdfseminars: people's Annotations.
+ * Privacy provider for mod_annotatepdfseminars: people's Annotations and Replies.
  *
  * @package    mod_annotatepdfseminars
  * @copyright  2026 Obline Education <https://obline.org>
@@ -35,6 +35,14 @@ class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\plugin\provider {
+    /** @var string Joins a Reply to its Annotation, and so to its Activity's course module context. */
+    private const FROM_REPLIES = "FROM {annotatepdfseminars_reply} r
+                                  JOIN {annotatepdfseminars_annot} a ON a.id = r.annotationid
+                                  JOIN {annotatepdfseminars_document} d ON d.id = a.documentid
+                                  JOIN {course_modules} cm ON cm.instance = d.activityid
+                                  JOIN {modules} m ON m.id = cm.module AND m.name = 'annotatepdfseminars'
+                                  JOIN {context} ctx ON ctx.instanceid = cm.id AND ctx.contextlevel = :contextlevel";
+
     /** @var string Joins an Annotation to its Activity's course module context. */
     private const FROM = "FROM {annotatepdfseminars_annot} a
                           JOIN {annotatepdfseminars_document} d ON d.id = a.documentid
@@ -57,26 +65,31 @@ class provider implements
             'timecreated' => 'privacy:metadata:annot:timecreated',
             'timemodified' => 'privacy:metadata:annot:timemodified',
         ], 'privacy:metadata:annot');
+        $collection->add_database_table('annotatepdfseminars_reply', [
+            'userid' => 'privacy:metadata:reply:userid',
+            'comment' => 'privacy:metadata:reply:comment',
+            'timecreated' => 'privacy:metadata:reply:timecreated',
+            'timemodified' => 'privacy:metadata:reply:timemodified',
+        ], 'privacy:metadata:reply');
         return $collection;
     }
 
     /**
-     * Find the Activities in which a person has annotated.
+     * Find the Activities in which a person has annotated or replied.
      *
      * @param int $userid The person.
      * @return contextlist The Activities' contexts.
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
         $contextlist = new contextlist();
-        $contextlist->add_from_sql(
-            "SELECT DISTINCT ctx.id " . self::FROM . " WHERE a.userid = :userid",
-            ['contextlevel' => CONTEXT_MODULE, 'userid' => $userid]
-        );
+        $params = ['contextlevel' => CONTEXT_MODULE, 'userid' => $userid];
+        $contextlist->add_from_sql("SELECT DISTINCT ctx.id " . self::FROM . " WHERE a.userid = :userid", $params);
+        $contextlist->add_from_sql("SELECT DISTINCT ctx.id " . self::FROM_REPLIES . " WHERE r.userid = :userid", $params);
         return $contextlist;
     }
 
     /**
-     * Find the people who have annotated in an Activity.
+     * Find the people who have annotated or replied in an Activity.
      *
      * @param userlist $userlist The list to add them to.
      */
@@ -85,11 +98,9 @@ class provider implements
         if (!$context instanceof \context_module) {
             return;
         }
-        $userlist->add_from_sql(
-            'userid',
-            "SELECT a.userid " . self::FROM . " WHERE ctx.id = :contextid",
-            ['contextlevel' => CONTEXT_MODULE, 'contextid' => $context->id]
-        );
+        $params = ['contextlevel' => CONTEXT_MODULE, 'contextid' => $context->id];
+        $userlist->add_from_sql('userid', "SELECT a.userid " . self::FROM . " WHERE ctx.id = :contextid", $params);
+        $userlist->add_from_sql('userid', "SELECT r.userid " . self::FROM_REPLIES . " WHERE ctx.id = :contextid", $params);
     }
 
     /**
@@ -109,6 +120,7 @@ class provider implements
                 "SELECT a.*, d.title " . self::FROM . " WHERE ctx.id = :contextid AND a.userid = :userid ORDER BY a.id",
                 ['contextlevel' => CONTEXT_MODULE, 'contextid' => $context->id, 'userid' => $userid]
             );
+            self::export_replies($context, $userid);
             if (!$records) {
                 continue;
             }
@@ -173,15 +185,74 @@ class provider implements
         global $DB;
 
         $params = ['contextlevel' => CONTEXT_MODULE, 'contextid' => $context->id];
-        $where = 'ctx.id = :contextid';
+        $annotationwhere = 'ctx.id = :contextid';
+        $replywhere = 'ctx.id = :contextid';
         if ($userids !== null) {
             [$insql, $inparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
-            $where .= " AND a.userid $insql";
+            $annotationwhere .= " AND a.userid $insql";
+            $replywhere .= " AND r.userid $insql";
             $params += $inparams;
         }
-        $ids = $DB->get_fieldset_sql("SELECT a.id " . self::FROM . " WHERE $where", $params);
-        if ($ids) {
-            $DB->delete_records_list('annotatepdfseminars_annot', 'id', $ids);
+
+        // Until deleted posts can leave a placeholder, a deleted post takes the Replies beneath it with it.
+        $annotationids = $DB->get_fieldset_sql("SELECT a.id " . self::FROM . " WHERE $annotationwhere", $params);
+        $replyids = $DB->get_fieldset_sql("SELECT r.id " . self::FROM_REPLIES . " WHERE $replywhere", $params);
+        if ($annotationids) {
+            $replyids = array_merge($replyids, $DB->get_fieldset_select('annotatepdfseminars_reply', 'id',
+                'annotationid ' . $DB->get_in_or_equal($annotationids)[0], $DB->get_in_or_equal($annotationids)[1]));
         }
+        $replyids = self::with_replies_beneath($replyids);
+        if ($replyids) {
+            $DB->delete_records_list('annotatepdfseminars_reply', 'id', $replyids);
+        }
+        if ($annotationids) {
+            $DB->delete_records_list('annotatepdfseminars_annot', 'id', $annotationids);
+        }
+    }
+
+    /**
+     * Add to some Replies all the Replies beneath them in their threads.
+     *
+     * @param int[] $replyids The Replies.
+     * @return int[] Those Replies and every Reply beneath them.
+     */
+    private static function with_replies_beneath(array $replyids): array {
+        global $DB;
+
+        $all = array_map('intval', $replyids);
+        $level = $all;
+        while ($level) {
+            [$insql, $params] = $DB->get_in_or_equal($level);
+            $level = array_map('intval', $DB->get_fieldset_select('annotatepdfseminars_reply', 'id', "parentid $insql", $params));
+            $level = array_diff($level, $all);
+            $all = array_merge($all, $level);
+        }
+        return array_values(array_unique($all));
+    }
+
+    /**
+     * Export a person's Replies in an Activity.
+     *
+     * @param \context_module $context The Activity's context.
+     * @param int $userid The person.
+     */
+    private static function export_replies(\context_module $context, int $userid): void {
+        global $DB;
+
+        $records = $DB->get_records_sql(
+            "SELECT r.*, d.title " . self::FROM_REPLIES . " WHERE ctx.id = :contextid AND r.userid = :userid ORDER BY r.id",
+            ['contextlevel' => CONTEXT_MODULE, 'contextid' => $context->id, 'userid' => $userid]
+        );
+        if (!$records) {
+            return;
+        }
+        $replies = array_values(array_map(fn(\stdClass $record) => (object) [
+            'document' => format_string($record->title, true, ['context' => $context]),
+            'comment' => $record->comment,
+            'timecreated' => transform::datetime($record->timecreated),
+            'timemodified' => transform::datetime($record->timemodified),
+        ], $records));
+        writer::with_context($context)->export_data([get_string('privacy:replies', 'annotatepdfseminars')],
+            (object) ['replies' => $replies]);
     }
 }
