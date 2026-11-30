@@ -92,6 +92,8 @@ function annotatepdfseminars_delete_instance(int $id): bool {
         return false;
     }
     // Files go with the course module's context, which Moodle deletes itself.
+    $DB->delete_records_select('annotatepdfseminars_annot',
+        'documentid IN (SELECT id FROM {annotatepdfseminars_document} WHERE activityid = :activityid)', ['activityid' => $id]);
     $DB->delete_records('annotatepdfseminars_document', ['activityid' => $id]);
     $DB->delete_records('annotatepdfseminars', ['id' => $id]);
     return true;

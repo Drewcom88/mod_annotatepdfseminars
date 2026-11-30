@@ -55,28 +55,24 @@ final class lib_test extends \advanced_testcase {
         $this->assertFalse(annotatepdfseminars_delete_instance($activity->id));
     }
 
-    public function test_deleting_an_activity_deletes_its_documents(): void {
-        global $DB, $CFG, $USER;
+    public function test_deleting_an_activity_deletes_its_documents_and_annotations(): void {
+        global $DB, $CFG;
         require_once($CFG->dirroot . '/mod/annotatepdfseminars/lib.php');
         $this->resetAfterTest();
         $this->setAdminUser();
 
         $course = $this->getDataGenerator()->create_course();
         $activity = $this->getDataGenerator()->create_module('annotatepdfseminars', ['course' => $course->id]);
-        $draftitemid = file_get_unused_draft_itemid();
-        get_file_storage()->create_file_from_pathname([
-            'contextid' => \context_user::instance($USER->id)->id,
-            'component' => 'user',
-            'filearea' => 'draft',
-            'itemid' => $draftitemid,
-            'filepath' => '/',
-            'filename' => 'reading.pdf',
-        ], __DIR__ . '/fixtures/reading.pdf');
-        (new documents(get_fast_modinfo($course)->get_cm($activity->cmid)))->add('Chapter four', $draftitemid);
+        $cm = get_fast_modinfo($course)->get_cm($activity->cmid);
+        $document = $this->getDataGenerator()->get_plugin_generator('mod_annotatepdfseminars')
+            ->create_document(['cmid' => $cm->id]);
+        (new annotations($cm, $document->id))->add_highlight(1,
+            [['x' => 0.1, 'y' => 0.1, 'width' => 0.5, 'height' => 0.03]], 'Week three', 'A comment');
 
         annotatepdfseminars_delete_instance($activity->id);
 
         $this->assertFalse($DB->record_exists('annotatepdfseminars_document', ['activityid' => $activity->id]));
+        $this->assertFalse($DB->record_exists('annotatepdfseminars_annot', ['documentid' => $document->id]));
     }
 
     public function test_supports(): void {

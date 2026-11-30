@@ -36,6 +36,10 @@ class restore_annotatepdfseminars_activity_structure_step extends restore_activi
             new restore_path_element('annotatepdfseminars', '/activity/annotatepdfseminars'),
             new restore_path_element('annotatepdfseminars_document', '/activity/annotatepdfseminars/documents/document'),
         ];
+        if ($this->get_setting_value('userinfo')) {
+            $paths[] = new restore_path_element('annotatepdfseminars_annot',
+                '/activity/annotatepdfseminars/documents/document/annotations/annotation');
+        }
         return $this->prepare_activity_structure($paths);
     }
 
@@ -67,6 +71,25 @@ class restore_annotatepdfseminars_activity_structure_step extends restore_activi
         $data->activityid = $this->get_new_parentid('annotatepdfseminars');
         $newid = $DB->insert_record('annotatepdfseminars_document', $data);
         $this->set_mapping('annotatepdfseminars_document', $oldid, $newid, true);
+    }
+
+    /**
+     * Restore an Annotation, if its author is restored too.
+     *
+     * @param array $data The backed-up Annotation.
+     */
+    protected function process_annotatepdfseminars_annot($data) {
+        global $DB;
+
+        $data = (object) $data;
+        $oldid = $data->id;
+        $data->documentid = $this->get_new_parentid('annotatepdfseminars_document');
+        $data->userid = $this->get_mappingid('user', $data->userid);
+        if (!$data->userid) {
+            return;
+        }
+        $newid = $DB->insert_record('annotatepdfseminars_annot', $data);
+        $this->set_mapping('annotatepdfseminars_annot', $oldid, $newid);
     }
 
     /**

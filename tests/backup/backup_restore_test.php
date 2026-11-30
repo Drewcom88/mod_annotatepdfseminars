@@ -108,37 +108,88 @@ final class backup_restore_test extends \advanced_testcase {
     }
 
     /**
+     * A course with a Seminar reading whose Document a Student has annotated.
+     *
+     * @return array The course module id and the Student.
+     */
+    private function annotated_activity(): array {
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $activity = $generator->create_module('annotatepdfseminars', ['course' => $course->id]);
+        $cm = get_fast_modinfo($course)->get_cm($activity->cmid);
+        $document = $generator->get_plugin_generator('mod_annotatepdfseminars')->create_document(['cmid' => $cm->id]);
+        $student = $generator->create_and_enrol($course, 'student');
+        $this->setUser($student);
+        (new \mod_annotatepdfseminars\annotations($cm, $document->id))->add_highlight(2,
+            [['x' => 0.1, 'y' => 0.1, 'width' => 0.5, 'height' => 0.03]], 'The argument', 'Why here?');
+        $this->setAdminUser();
+        return [$activity->cmid, $student];
+    }
+
+    public function test_annotations_are_restored_with_their_authors_when_user_data_is_included(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$cmid, $student] = $this->annotated_activity();
+
+        $target = $this->getDataGenerator()->create_course();
+        $restoredcmid = $this->backup_and_restore($cmid, $target->id, true);
+        $restoredcm = get_fast_modinfo($target)->get_cm($restoredcmid);
+
+        $document = (new \mod_annotatepdfseminars\documents($restoredcm))->list()[0];
+        $annotations = $DB->get_records('annotatepdfseminars_annot', ['documentid' => $document->id]);
+        $this->assertCount(1, $annotations);
+        $annotation = reset($annotations);
+        $this->assertEquals($student->id, $annotation->userid);
+        $this->assertEquals(2, $annotation->page);
+        $this->assertSame('The argument', $annotation->quote);
+        $this->assertSame('Why here?', $annotation->comment);
+    }
+
+    public function test_annotations_are_left_out_without_user_data(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$cmid] = $this->annotated_activity();
+
+        $target = $this->getDataGenerator()->create_course();
+        $restoredcmid = $this->backup_and_restore($cmid, $target->id, false);
+        $restoredcm = get_fast_modinfo($target)->get_cm($restoredcmid);
+
+        $document = (new \mod_annotatepdfseminars\documents($restoredcm))->list()[0];
+        $this->assertFalse($DB->record_exists('annotatepdfseminars_annot', ['documentid' => $document->id]));
+    }
+
+    /**
      * Back up one Activity and restore it into another course.
      *
      * @param int $cmid The Activity's course module id.
      * @param int $targetcourseid The course to restore into.
+     * @param bool $userdata Whether to include user data, such as Annotations.
      * @return int The restored Activity's course module id.
      */
-    private function backup_and_restore(int $cmid, int $targetcourseid): int {
+    private function backup_and_restore(int $cmid, int $targetcourseid, bool $userdata = false): int {
         global $CFG, $USER;
         require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
         require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
 
-        $bc = new \backup_controller(
-            \backup::TYPE_1ACTIVITY,
-            $cmid,
-            \backup::FORMAT_MOODLE,
-            \backup::INTERACTIVE_NO,
-            \backup::MODE_IMPORT,
-            $USER->id
-        );
+        // A general backup is needed to include user data; keep its folder so it can be restored directly.
+        $CFG->keeptempdirectoriesonbackup = true;
+        $mode = $userdata ? \backup::MODE_GENERAL : \backup::MODE_IMPORT;
+        $bc = new \backup_controller(\backup::TYPE_1ACTIVITY, $cmid, \backup::FORMAT_MOODLE, \backup::INTERACTIVE_NO,
+            $mode, $USER->id);
+        if ($userdata) {
+            $bc->get_plan()->get_setting('users')->set_value(true);
+        }
         $backupid = $bc->get_backupid();
         $bc->execute_plan();
         $bc->destroy();
 
-        $rc = new \restore_controller(
-            $backupid,
-            $targetcourseid,
-            \backup::INTERACTIVE_NO,
-            \backup::MODE_IMPORT,
-            $USER->id,
-            \backup::TARGET_EXISTING_ADDING
-        );
+        $rc = new \restore_controller($backupid, $targetcourseid, \backup::INTERACTIVE_NO, $mode, $USER->id,
+            \backup::TARGET_EXISTING_ADDING);
+        if ($userdata) {
+            $rc->get_plan()->get_setting('users')->set_value(true);
+        }
         $rc->execute_precheck();
         $rc->execute_plan();
         $rc->destroy();

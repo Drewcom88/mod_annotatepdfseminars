@@ -1,0 +1,43 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+
+/**
+ * Web service definitions for mod_annotatepdfseminars.
+ *
+ * @package    mod_annotatepdfseminars
+ * @copyright  2026 Obline Education <https://obline.org>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+defined('MOODLE_INTERNAL') || die();
+
+$functions = [
+    'mod_annotatepdfseminars_add_annotation' => [
+        'classname' => \mod_annotatepdfseminars\external\add_annotation::class,
+        'description' => 'Add a Highlight Annotation to a Document.',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'mod/annotatepdfseminars:annotate',
+    ],
+    'mod_annotatepdfseminars_get_annotations' => [
+        'classname' => \mod_annotatepdfseminars\external\get_annotations::class,
+        'description' => 'Get the Annotations on a Document.',
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'mod/annotatepdfseminars:view',
+    ],
+];

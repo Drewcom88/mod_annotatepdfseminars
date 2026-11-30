@@ -69,7 +69,7 @@ class annotations {
         }
 
         $now = time();
-        return $DB->insert_record(self::TABLE, (object) [
+        $id = $DB->insert_record(self::TABLE, (object) [
             'documentid' => $this->document->id,
             'userid' => $USER->id,
             'page' => $page,
@@ -79,6 +79,12 @@ class annotations {
             'timecreated' => $now,
             'timemodified' => $now,
         ]);
+        event\annotation_created::create([
+            'objectid' => $id,
+            'context' => $this->cm->context,
+            'other' => ['documentid' => $this->document->id],
+        ])->trigger();
+        return $id;
     }
 
     /**

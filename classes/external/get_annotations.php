@@ -1,0 +1,97 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+
+namespace mod_annotatepdfseminars\external;
+
+use core_external\external_api;
+use core_external\external_function_parameters;
+use core_external\external_multiple_structure;
+use core_external\external_single_structure;
+use core_external\external_value;
+use mod_annotatepdfseminars\annotations;
+
+/**
+ * Get the Annotations on a Document, as the current user sees them.
+ *
+ * @package    mod_annotatepdfseminars
+ * @copyright  2026 Obline Education <https://obline.org>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class get_annotations extends external_api {
+    /**
+     * Describe the parameters.
+     *
+     * @return external_function_parameters
+     */
+    public static function execute_parameters(): external_function_parameters {
+        return new external_function_parameters([
+            'cmid' => new external_value(PARAM_INT, 'The Activity\'s course module id'),
+            'documentid' => new external_value(PARAM_INT, 'The Document\'s id'),
+        ]);
+    }
+
+    /**
+     * List the Document's Annotations.
+     *
+     * @param int $cmid The Activity's course module id.
+     * @param int $documentid The Document's id.
+     * @return array The Annotations.
+     */
+    public static function execute(int $cmid, int $documentid): array {
+        $params = self::validate_parameters(self::execute_parameters(), compact('cmid', 'documentid'));
+        [, $cm] = get_course_and_cm_from_cmid($params['cmid'], 'annotatepdfseminars');
+        self::validate_context($cm->context);
+        require_capability('mod/annotatepdfseminars:view', $cm->context);
+
+        $listed = (new annotations($cm, $params['documentid']))->list();
+        return ['annotations' => array_map(fn(\stdClass $annotation) => (array) $annotation, $listed)];
+    }
+
+    /**
+     * Describe one rectangle of a mark.
+     *
+     * @return external_single_structure
+     */
+    public static function rect_structure(): external_single_structure {
+        return new external_single_structure([
+            'x' => new external_value(PARAM_FLOAT, 'Left edge, as a fraction of the page\'s width'),
+            'y' => new external_value(PARAM_FLOAT, 'Top edge, as a fraction of the page\'s height'),
+            'width' => new external_value(PARAM_FLOAT, 'Width, as a fraction of the page\'s width'),
+            'height' => new external_value(PARAM_FLOAT, 'Height, as a fraction of the page\'s height'),
+        ]);
+    }
+
+    /**
+     * Describe the result.
+     *
+     * @return external_single_structure
+     */
+    public static function execute_returns(): external_single_structure {
+        return new external_single_structure([
+            'annotations' => new external_multiple_structure(new external_single_structure([
+                'id' => new external_value(PARAM_INT, 'The Annotation\'s id'),
+                'page' => new external_value(PARAM_INT, 'The page number, from 1'),
+                'rects' => new external_multiple_structure(self::rect_structure(), 'The mark\'s rectangles'),
+                'quote' => new external_value(PARAM_RAW, 'The highlighted text', VALUE_OPTIONAL),
+                'author' => new external_value(PARAM_TEXT, 'The author\'s full name'),
+                'isown' => new external_value(PARAM_BOOL, 'Whether the current user wrote it'),
+                'isteacher' => new external_value(PARAM_BOOL, 'Whether its author carries the Teacher badge'),
+                'commenthtml' => new external_value(PARAM_RAW, 'The comment, as HTML'),
+            ])),
+        ]);
+    }
+}

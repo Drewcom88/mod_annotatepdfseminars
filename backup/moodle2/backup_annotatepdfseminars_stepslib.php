@@ -40,11 +40,21 @@ class backup_annotatepdfseminars_activity_structure_step extends backup_activity
 
         $documents = new backup_nested_element('documents');
         $document = new backup_nested_element('document', ['id'], ['title', 'sortorder', 'timecreated', 'timemodified']);
+        $annotations = new backup_nested_element('annotations');
+        $annotation = new backup_nested_element('annotation', ['id'],
+            ['userid', 'page', 'rects', 'quote', 'comment', 'timecreated', 'timemodified']);
         $activity->add_child($documents);
         $documents->add_child($document);
+        $document->add_child($annotations);
+        $annotations->add_child($annotation);
 
         $activity->set_source_table('annotatepdfseminars', ['id' => backup::VAR_ACTIVITYID]);
         $document->set_source_table('annotatepdfseminars_document', ['activityid' => backup::VAR_PARENTID], 'sortorder, id');
+
+        if ($this->get_setting_value('userinfo')) {
+            $annotation->set_source_table('annotatepdfseminars_annot', ['documentid' => backup::VAR_PARENTID], 'id');
+        }
+        $annotation->annotate_ids('user', 'userid');
 
         $activity->annotate_files('mod_annotatepdfseminars', 'intro', null);
         $document->annotate_files('mod_annotatepdfseminars', \mod_annotatepdfseminars\documents::FILEAREA, 'id');
