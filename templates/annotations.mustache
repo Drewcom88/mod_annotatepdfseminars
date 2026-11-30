@@ -40,7 +40,7 @@
 {{#hasannotations}}
     {{#newestfirst}}
     <ol class="list-unstyled mb-0">
-        {{#annotations}}{{> mod_annotatepdfseminars/annotation }}{{/annotations}}
+        {{#annotations}}<li>{{> mod_annotatepdfseminars/annotation }}</li>{{/annotations}}
     </ol>
     {{/newestfirst}}
     {{^newestfirst}}
@@ -51,7 +51,7 @@
             {{#iscurrent}}<span class="badge bg-secondary">{{#str}} currentpage, mod_annotatepdfseminars {{/str}}</span>{{/iscurrent}}
         </h4>
         <ol class="list-unstyled mb-0">
-            {{#annotations}}{{> mod_annotatepdfseminars/annotation }}{{/annotations}}
+            {{#annotations}}<li>{{> mod_annotatepdfseminars/annotation }}</li>{{/annotations}}
         </ol>
     </section>
     {{/groups}}
