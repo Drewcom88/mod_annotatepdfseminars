@@ -53,12 +53,28 @@ class mod_annotatepdfseminars_mod_form extends moodleform_mod {
         $mform->addHelpButton('timeclose', 'timeclose', 'annotatepdfseminars');
 
         $this->standard_coursemodule_elements();
-
-        // Students mark a new Activity complete themselves unless the Teacher chooses otherwise.
-        if (empty($this->_instance) && $mform->elementExists('completion')) {
-            $mform->setDefault('completion', COMPLETION_TRACKING_MANUAL);
-        }
-
         $this->add_action_buttons();
+    }
+
+    /**
+     * Make Students mark a new Activity complete themselves, unless an admin has set a default completion.
+     *
+     * Moodle fills a new activity's completion from the course or site default, falling back to "none"
+     * when neither exists; this replaces only that fallback.
+     *
+     * @param array $defaultvalues The form's initial values, passed by reference.
+     */
+    public function data_preprocessing(&$defaultvalues) {
+        global $DB, $SITE;
+
+        if (!empty($this->_instance)) {
+            return;
+        }
+        $moduleid = $DB->get_field('modules', 'id', ['name' => 'annotatepdfseminars'], MUST_EXIST);
+        [$insql, $params] = $DB->get_in_or_equal([$this->current->course, $SITE->id], SQL_PARAMS_NAMED);
+        $params['module'] = $moduleid;
+        if (!$DB->record_exists_select('course_completion_defaults', "module = :module AND course $insql", $params)) {
+            $defaultvalues['completion'] = COMPLETION_TRACKING_MANUAL;
+        }
     }
 }

@@ -10,8 +10,8 @@ Feature: Set up a Seminar reading
       | teacher1 | Terry     | Teacher  |
       | student1 | Sam       | Student  |
     And the following "courses" exist:
-      | fullname | shortname |
-      | Course 1 | C1        |
+      | fullname | shortname | enablecompletion |
+      | Course 1 | C1        | 1                |
     And the following "course enrolments" exist:
       | user     | course | role           |
       | teacher1 | C1     | editingteacher |
@@ -33,4 +33,16 @@ Feature: Set up a Seminar reading
     Then I should see "Week 4"
     And I should not see "Annotations close on"
     And I am on the "Week 4" "annotatepdfseminars activity editing" page
+    And I expand all fieldsets
     And the field "Students must manually mark the activity as done" matches value "1"
+
+  Scenario: An admin's default completion is respected
+    Given the following "core_completion > Course defaults" exist:
+      | course | module              | completion |
+      | C1     | annotatepdfseminars | 0          |
+    And I log in as "teacher1"
+    And I add a annotatepdfseminars activity to course "Course 1" section "1" and I fill the form with:
+      | Name | Week 5 |
+    When I am on the "Week 5" "annotatepdfseminars activity editing" page
+    And I expand all fieldsets
+    Then the field "None" matches value "1"
