@@ -30,27 +30,46 @@
         "quote": "Week three reading",
         "commenthtml": "<p>Why does the author start here?</p>",
         "canreply": true,
+        "canedit": false,
+        "candelete": false,
+        "isedited": false,
+        "isdeleted": false,
         "hasreplies": true,
         "replies": [
             {"id": 5, "depth": 1, "indent": 1, "author": "Sam Student", "isown": true, "isteacher": false,
-             "replyto": "", "commenthtml": "<p>Because of the title.</p>"}
+             "replyto": "", "commenthtml": "<p>Because of the title.</p>", "canreply": true, "canedit": true,
+             "candelete": true, "isedited": false, "isdeleted": false, "annotationid": 1}
         ]
     }
 }}
 <div class="card mb-2{{#isown}} mod_annotatepdfseminars-own{{/isown}}" data-region="annotation" data-id="{{id}}">
     <div class="card-body p-2" data-region="annotationbody">
+        {{#isdeleted}}
+        <p class="text-muted fst-italic font-italic small mb-0">{{#str}} annotationdeleted, mod_annotatepdfseminars {{/str}}</p>
+        {{/isdeleted}}
+        {{^isdeleted}}
         <div class="mod_annotatepdfseminars-byline small">
             <strong data-region="author">{{author}}</strong>
             {{#isarea}}<span class="badge bg-light text-dark border">{{#str}} area, mod_annotatepdfseminars {{/str}}</span>{{/isarea}}
             {{#isteacher}}<span class="badge bg-primary text-white">{{#str}} teacherbadge, mod_annotatepdfseminars {{/str}}</span>{{/isteacher}}
+            {{#isedited}}<span class="text-muted">{{#str}} edited, mod_annotatepdfseminars {{/str}}</span>{{/isedited}}
             <button type="button" class="btn btn-link btn-sm p-0 mod_annotatepdfseminars-pagelabel"
                     data-action="showannotation" data-id="{{id}}" data-page="{{page}}">{{#str}} showonpage, mod_annotatepdfseminars, {{page}} {{/str}}</button>
         </div>
         {{#quote}}<blockquote class="mod_annotatepdfseminars-quote small mb-1">{{quote}}</blockquote>{{/quote}}
-        <div class="mod_annotatepdfseminars-comment">{{{commenthtml}}}</div>
-        {{#canreply}}
-        <button type="button" class="btn btn-link btn-sm p-0" data-action="reply" data-annotationid="{{id}}" data-parentid="0">{{#str}} reply, mod_annotatepdfseminars {{/str}}</button>
-        {{/canreply}}
+        <div class="mod_annotatepdfseminars-comment" data-region="comment">{{{commenthtml}}}</div>
+        <div class="mod_annotatepdfseminars-postactions">
+            {{#canreply}}
+            <button type="button" class="btn btn-link btn-sm p-0" data-action="reply" data-annotationid="{{id}}" data-parentid="0">{{#str}} reply, mod_annotatepdfseminars {{/str}}</button>
+            {{/canreply}}
+            {{#canedit}}
+            <button type="button" class="btn btn-link btn-sm p-0" data-action="edit" data-type="annotation" data-id="{{id}}">{{#str}} edit {{/str}}</button>
+            {{/canedit}}
+            {{#candelete}}
+            <button type="button" class="btn btn-link btn-sm p-0 text-danger" data-action="delete" data-type="annotation" data-id="{{id}}">{{#str}} delete {{/str}}</button>
+            {{/candelete}}
+        </div>
+        {{/isdeleted}}
     </div>
     {{#hasreplies}}
     <ol class="list-unstyled mb-0 px-2 pb-2" data-region="replies">
@@ -58,15 +77,29 @@
         <li class="mod_annotatepdfseminars-reply mod_annotatepdfseminars-indent-{{indent}}{{#isown}} mod_annotatepdfseminars-own{{/isown}}"
                 data-region="reply" data-id="{{id}}" data-depth="{{depth}}">
             <div class="small" data-region="replybody">
+                {{#isdeleted}}
+                <p class="text-muted fst-italic font-italic mb-0">{{#str}} replydeleted, mod_annotatepdfseminars {{/str}}</p>
+                {{/isdeleted}}
+                {{^isdeleted}}
                 <div class="mod_annotatepdfseminars-byline">
                     <strong data-region="author">{{author}}</strong>
                     {{#isteacher}}<span class="badge bg-primary text-white">{{#str}} teacherbadge, mod_annotatepdfseminars {{/str}}</span>{{/isteacher}}
                     {{#replyto}}<span class="text-muted">{{#str}} replyingto, mod_annotatepdfseminars, {{replyto}} {{/str}}</span>{{/replyto}}
+                    {{#isedited}}<span class="text-muted">{{#str}} edited, mod_annotatepdfseminars {{/str}}</span>{{/isedited}}
                 </div>
-                <div class="mod_annotatepdfseminars-comment">{{{commenthtml}}}</div>
-                {{#canreply}}
-                <button type="button" class="btn btn-link btn-sm p-0" data-action="reply" data-annotationid="{{annotationid}}" data-parentid="{{id}}">{{#str}} reply, mod_annotatepdfseminars {{/str}}</button>
-                {{/canreply}}
+                <div class="mod_annotatepdfseminars-comment" data-region="comment">{{{commenthtml}}}</div>
+                <div class="mod_annotatepdfseminars-postactions">
+                    {{#canreply}}
+                    <button type="button" class="btn btn-link btn-sm p-0" data-action="reply" data-annotationid="{{annotationid}}" data-parentid="{{id}}">{{#str}} reply, mod_annotatepdfseminars {{/str}}</button>
+                    {{/canreply}}
+                    {{#canedit}}
+                    <button type="button" class="btn btn-link btn-sm p-0" data-action="edit" data-type="reply" data-id="{{id}}">{{#str}} edit {{/str}}</button>
+                    {{/canedit}}
+                    {{#candelete}}
+                    <button type="button" class="btn btn-link btn-sm p-0 text-danger" data-action="delete" data-type="reply" data-id="{{id}}">{{#str}} delete {{/str}}</button>
+                    {{/candelete}}
+                </div>
+                {{/isdeleted}}
             </div>
         </li>
         {{/replies}}

@@ -183,3 +183,9 @@
 .mod_annotatepdfseminars-indent-3 {
     margin-left: 2rem;
 }
+
+.mod_annotatepdfseminars-postactions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+}

@@ -9,6 +9,7 @@
 - Anyone can also mark an Area: a box drawn on a page with the mouse, or moved and resized with the keyboard, for figures, tables and scanned pages.
 - The sidebar lists Annotations by page in reading order and follows the page being read; a switch lists the newest first, and each entry can turn to its page and point out its mark.
 - Anyone can reply to an Annotation or to a Reply; threads nest without limit, indenting up to three levels, and teachers' replies carry the Teacher badge.
+- Authors edit their comments (shown as edited) and delete their own posts, after confirming; teachers can delete anyone's (new `deleteany` capability). A deleted post with replies leaves a placeholder so the replies stay, and placeholders go once nothing is left beneath them.
 - Annotations and Replies are covered by the Privacy API, logged as events, and included in backups with user data.
 - Backup and restore, and view events.
 - Supports Moodle 4.5 to 5.3.

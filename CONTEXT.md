@@ -58,7 +58,9 @@ What remains when an Annotation or Reply that has Replies is deleted: its conten
 - All **Annotations** are visible to everyone in the **Activity**; there are no private or group-only Annotations
 - An **Activity** is completed manually by the Student by default; the Teacher may instead require writing at least N **Replies**
 - After the **Closing date**, the **Activity** is read-only for everyone
-- Authors can edit and delete their own **Annotations** and **Replies**; Teachers can delete anyone's
+- Authors can edit the comments on their own **Annotations** and **Replies**, which are then shown as edited; a mark cannot be moved
+- Authors can delete their own **Annotations** and **Replies**; Teachers can delete anyone's, but never edit them
+- A **Deleted placeholder** has no author or content, takes no new **Replies**, and goes once nothing is left beneath it
 
 ## Example dialogue
 

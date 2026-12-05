@@ -41,6 +41,12 @@ class behat_mod_annotatepdfseminars_generator extends behat_generator_base {
                 'required' => ['document', 'user', 'comment'],
                 'switchids' => ['document' => 'documentid', 'user' => 'userid'],
             ],
+            'replies' => [
+                'singular' => 'reply',
+                'datagenerator' => 'reply',
+                'required' => ['annotation', 'user', 'comment'],
+                'switchids' => ['annotation' => 'annotationid', 'user' => 'userid'],
+            ],
         ];
     }
 
@@ -79,6 +85,22 @@ class behat_mod_annotatepdfseminars_generator extends behat_generator_base {
         $id = $DB->get_field('annotatepdfseminars_document', 'id', ['title' => $title]);
         if (!$id) {
             throw new Exception("There is no Document called '{$title}'.");
+        }
+        return (int) $id;
+    }
+
+    /**
+     * Find an Annotation's id by its comment.
+     *
+     * @param string $comment The Annotation's comment.
+     * @return int The Annotation's id.
+     */
+    protected function get_annotation_id(string $comment): int {
+        global $DB;
+
+        $id = $DB->get_field_select('annotatepdfseminars_annot', 'id', $DB->sql_compare_text('comment') . ' = ?', [$comment]);
+        if (!$id) {
+            throw new Exception("There is no Annotation with the comment '{$comment}'.");
         }
         return (int) $id;
     }

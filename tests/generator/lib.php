@@ -91,4 +91,32 @@ class mod_annotatepdfseminars_generator extends testing_module_generator {
             $this->set_user($previoususer);
         }
     }
+
+    /**
+     * Create a Reply as a given person.
+     *
+     * @param array|stdClass $record Must contain annotationid, userid and comment; may contain parentid.
+     * @return int The Reply's id.
+     */
+    public function create_reply($record): int {
+        global $DB, $USER;
+
+        $record = (array) $record + ['parentid' => null];
+        $activityid = $DB->get_field_sql(
+            'SELECT d.activityid FROM {annotatepdfseminars_annot} a
+               JOIN {annotatepdfseminars_document} d ON d.id = a.documentid WHERE a.id = ?',
+            [$record['annotationid']],
+            MUST_EXIST
+        );
+        [$course, $cm] = get_course_and_cm_from_instance($activityid, 'annotatepdfseminars');
+
+        $previoususer = $USER;
+        $this->set_user(core_user::get_user($record['userid'], '*', MUST_EXIST));
+        try {
+            return (new \mod_annotatepdfseminars\replies($cm, $record['annotationid']))
+                ->add($record['comment'], $record['parentid'] ?: null);
+        } finally {
+            $this->set_user($previoususer);
+        }
+    }
 }

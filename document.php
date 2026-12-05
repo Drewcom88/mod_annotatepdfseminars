@@ -51,6 +51,7 @@ if (!$pdfurl) {
         'backurl' => (new moodle_url('/mod/annotatepdfseminars/view.php', ['id' => $cm->id]))->out(false),
         'activityname' => format_string($cm->name, true, ['context' => $context]),
         'canannotate' => has_capability('mod/annotatepdfseminars:annotate', $context),
+        'candeleteany' => has_capability('mod/annotatepdfseminars:deleteany', $context),
     ]);
     // PDF.js's UMD build defines itself as a named RequireJS module; tell RequireJS where to find it.
     $pdfjs = (new moodle_url('/mod/annotatepdfseminars/thirdparty/pdfjs/pdf.min'))->out(false);

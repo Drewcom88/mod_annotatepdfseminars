@@ -23,10 +23,12 @@
     {
         "backurl": "https://example.com/mod/annotatepdfseminars/view.php?id=1",
         "activityname": "Week 3",
-        "canannotate": true
+        "canannotate": true,
+        "candeleteany": false
     }
 }}
-<div class="mod_annotatepdfseminars-viewer" data-region="viewer">
+<div class="mod_annotatepdfseminars-viewer" data-region="viewer" data-canannotate="{{#canannotate}}1{{/canannotate}}{{^canannotate}}0{{/canannotate}}"
+        data-candeleteany="{{#candeleteany}}1{{/candeleteany}}{{^candeleteany}}0{{/candeleteany}}">
     <p><a href="{{backurl}}">{{#str}} backto, mod_annotatepdfseminars, {{activityname}} {{/str}}</a></p>
     <div class="row">
         <div class="col-lg-8">

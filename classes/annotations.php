@@ -156,8 +156,12 @@ class annotations {
         global $DB, $USER;
 
         require_capability('mod/annotatepdfseminars:annotate', $this->cm->context);
-        $record = $DB->get_record(self::TABLE, ['id' => $id, 'documentid' => $this->document->id, 'deleted' => 0],
-            '*', MUST_EXIST);
+        $record = $DB->get_record(
+            self::TABLE,
+            ['id' => $id, 'documentid' => $this->document->id, 'deleted' => 0],
+            '*',
+            MUST_EXIST
+        );
         if ($record->userid != $USER->id) {
             throw new \moodle_exception('notyours', 'annotatepdfseminars');
         }
@@ -186,8 +190,12 @@ class annotations {
     public function delete(int $id): void {
         global $DB, $USER;
 
-        $record = $DB->get_record(self::TABLE, ['id' => $id, 'documentid' => $this->document->id, 'deleted' => 0],
-            '*', MUST_EXIST);
+        $record = $DB->get_record(
+            self::TABLE,
+            ['id' => $id, 'documentid' => $this->document->id, 'deleted' => 0],
+            '*',
+            MUST_EXIST
+        );
         if ($record->userid != $USER->id) {
             require_capability('mod/annotatepdfseminars:deleteany', $this->cm->context);
         } else {
@@ -266,6 +274,7 @@ class annotations {
             'isteacher' => !$record->deleted && isset($teachers[$record->userid]),
             'isedited' => !$record->deleted && $record->timeedited > 0,
             'isdeleted' => (bool) $record->deleted,
+            'comment' => $record->deleted ? '' : $record->comment,
             'commenthtml' => $record->deleted ? '' : self::comment_html($record->comment, $this->cm->context),
         ], $records));
 

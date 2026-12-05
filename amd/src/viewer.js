@@ -26,7 +26,9 @@ import {getString} from 'core/str';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import Templates from 'core/templates';
-import {addAnnotation, addReply, getAnnotations} from 'mod_annotatepdfseminars/repository';
+import {
+    addAnnotation, addReply, deleteAnnotation, deleteReply, editAnnotation, editReply, getAnnotations,
+} from 'mod_annotatepdfseminars/repository';
 import AreaDrawer from 'mod_annotatepdfseminars/areadrawer';
 
 /** The module name PDF.js's UMD build defines itself under; its path is configured by document.php. */
@@ -124,7 +126,7 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
     let selectedId = null;
 
     const drawMarks = () => {
-        marks.replaceChildren(...annotations.filter(a => a.page === current).flatMap(a => a.rects.map(rect => {
+        marks.replaceChildren(...annotations.filter(a => a.page === current && !a.isdeleted).flatMap(a => a.rects.map(rect => {
             const mark = document.createElement('div');
             mark.className = 'mod_annotatepdfseminars-mark' + (a.isown ? ' mod_annotatepdfseminars-mark-own' : '')
                 + (a.kind === 'area' ? ' mod_annotatepdfseminars-mark-area' : '')
@@ -144,17 +146,23 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
      * List the Annotations in the sidebar: by page in reading order, or newest first.
      */
     const renderList = async() => {
-        const canreply = Boolean(annotateButton);
+        const canannotate = root.dataset.canannotate === '1';
+        const candeleteany = root.dataset.candeleteany === '1';
+        const permissions = post => ({
+            canreply: canannotate && !post.isdeleted,
+            canedit: canannotate && post.isown,
+            candelete: (canannotate && post.isown) || (candeleteany && !post.isdeleted),
+        });
         const entries = annotations.map(a => {
             const authors = new Map(a.replies.map(r => [r.id, r.author]));
             const replies = a.replies.map(r => ({
                 ...r,
+                ...permissions(r),
                 annotationid: a.id,
-                canreply,
                 indent: Math.min(r.depth, 3),
                 replyto: r.depth > 1 ? authors.get(r.parentid) : '',
             }));
-            return {...a, isarea: a.kind === 'area', canreply, replies, hasreplies: replies.length > 0};
+            return {...a, ...permissions(a), isarea: a.kind === 'area', replies, hasreplies: replies.length > 0};
         });
         const groups = [];
         for (const entry of entries) {
@@ -354,6 +362,97 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
         });
         text.focus();
     };
+    /**
+     * Find a listed post's details.
+     *
+     * @param {string} type annotation or reply.
+     * @param {number} id The post's id.
+     * @returns {object} The post.
+     */
+    const findPost = (type, id) => type === 'annotation'
+        ? annotations.find(a => a.id === id)
+        : annotations.flatMap(a => a.replies).find(r => r.id === id);
+
+    /**
+     * Replace a post's comment with a form for editing it.
+     *
+     * @param {HTMLElement} button The Edit button that was pressed.
+     */
+    const openEditForm = async(button) => {
+        const type = button.dataset.type;
+        const id = Number(button.dataset.id);
+        const body = button.closest(type === 'annotation' ? '[data-region="annotationbody"]' : '[data-region="replybody"]');
+        const shown = body.querySelector('[data-region="comment"]');
+        const {html, js} = await Templates.renderForPromise('mod_annotatepdfseminars/editform', {
+            comment: findPost(type, id).comment,
+        });
+        const [editForm] = Templates.appendNodeContents(body, html, js);
+        body.insertBefore(editForm, shown);
+        shown.hidden = true;
+        const text = editForm.querySelector('[data-region="editcomment"]');
+        const save = editForm.querySelector('[data-action="saveedit"]');
+        text.addEventListener('input', () => {
+            save.disabled = text.value.trim() === '';
+        });
+        editForm.querySelector('[data-action="canceledit"]').addEventListener('click', () => {
+            editForm.remove();
+            shown.hidden = false;
+            button.focus();
+        });
+        editForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (text.value.trim() === '') {
+                return;
+            }
+            save.disabled = true;
+            track(async() => {
+                try {
+                    await (type === 'annotation' ? editAnnotation : editReply)(cmid, id, text.value);
+                } catch (error) {
+                    save.disabled = false;
+                    throw error;
+                }
+                await refreshAnnotations();
+            });
+        });
+        text.focus();
+    };
+
+    /**
+     * Ask for confirmation, then delete a post.
+     *
+     * @param {HTMLElement} button The Delete button that was pressed.
+     */
+    const confirmDelete = async(button) => {
+        const type = button.dataset.type;
+        const id = Number(button.dataset.id);
+        try {
+            await Notification.deleteCancelPromise(
+                getString(type === 'annotation' ? 'deleteannotation' : 'deletereply', 'mod_annotatepdfseminars'),
+                getString(type === 'annotation' ? 'deleteannotationconfirm' : 'deletereplyconfirm', 'mod_annotatepdfseminars'),
+                getString('delete', 'core'),
+            );
+        } catch (cancelled) {
+            return;
+        }
+        await track(async() => {
+            await (type === 'annotation' ? deleteAnnotation : deleteReply)(cmid, id);
+            await refreshAnnotations();
+        });
+    };
+
+    list.addEventListener('click', e => {
+        const edit = e.target.closest('[data-action="edit"]');
+        if (edit) {
+            track(() => openEditForm(edit));
+            return;
+        }
+        const remove = e.target.closest('[data-action="delete"]');
+        if (remove) {
+            // Not tracked while the confirmation waits for an answer, only once deleting starts.
+            confirmDelete(remove).catch(Notification.exception);
+        }
+    });
     list.addEventListener('click', e => {
         const button = e.target.closest('[data-action="reply"]');
         if (button) {

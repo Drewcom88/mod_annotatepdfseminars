@@ -74,3 +74,53 @@ export const addReply = (cmid, annotationid, comment, parentid) => fetchMany([{
     methodname: 'mod_annotatepdfseminars_add_reply',
     args: {cmid, annotationid, comment, parentid},
 }])[0];
+
+/**
+ * Change the comment on one of the current user's Annotations.
+ *
+ * @param {number} cmid The Activity's course module id.
+ * @param {number} annotationid The post's id.
+ * @param {string} comment The new comment.
+ * @returns {Promise}
+ */
+export const editAnnotation = (cmid, annotationid, comment) => fetchMany([{
+    methodname: 'mod_annotatepdfseminars_edit_annotation',
+    args: {cmid, annotationid, comment},
+}])[0];
+
+/**
+ * Delete an Annotation.
+ *
+ * @param {number} cmid The Activity's course module id.
+ * @param {number} annotationid The post's id.
+ * @returns {Promise}
+ */
+export const deleteAnnotation = (cmid, annotationid) => fetchMany([{
+    methodname: 'mod_annotatepdfseminars_delete_annotation',
+    args: {cmid, annotationid},
+}])[0];
+
+/**
+ * Change the comment on one of the current user's Replies.
+ *
+ * @param {number} cmid The Activity's course module id.
+ * @param {number} replyid The post's id.
+ * @param {string} comment The new comment.
+ * @returns {Promise}
+ */
+export const editReply = (cmid, replyid, comment) => fetchMany([{
+    methodname: 'mod_annotatepdfseminars_edit_reply',
+    args: {cmid, replyid, comment},
+}])[0];
+
+/**
+ * Delete a Reply.
+ *
+ * @param {number} cmid The Activity's course module id.
+ * @param {number} replyid The post's id.
+ * @returns {Promise}
+ */
+export const deleteReply = (cmid, replyid) => fetchMany([{
+    methodname: 'mod_annotatepdfseminars_delete_reply',
+    args: {cmid, replyid},
+}])[0];

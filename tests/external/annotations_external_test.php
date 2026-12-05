@@ -180,15 +180,19 @@ final class annotations_external_test extends \advanced_testcase {
 
         $calls['edit_annotation']();
         $calls['edit_reply']();
-        $listed = external_api::clean_returnvalue(get_annotations::execute_returns(),
-            get_annotations::execute($this->activity->cmid, $this->document->id))['annotations'];
+        $listed = external_api::clean_returnvalue(
+            get_annotations::execute_returns(),
+            get_annotations::execute($this->activity->cmid, $this->document->id)
+        )['annotations'];
         $this->assertTrue($listed[0]['isedited']);
         $this->assertTrue($listed[0]['replies'][0]['isedited']);
 
         $calls['delete_reply']();
         $calls['delete_annotation']();
-        $listed = external_api::clean_returnvalue(get_annotations::execute_returns(),
-            get_annotations::execute($this->activity->cmid, $this->document->id))['annotations'];
+        $listed = external_api::clean_returnvalue(
+            get_annotations::execute_returns(),
+            get_annotations::execute($this->activity->cmid, $this->document->id)
+        )['annotations'];
         $this->assertSame([], $listed);
     }
 
