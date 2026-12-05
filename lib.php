@@ -34,6 +34,7 @@ function annotatepdfseminars_supports($feature) {
         case FEATURE_SHOW_DESCRIPTION:
         case FEATURE_BACKUP_MOODLE2:
         case FEATURE_COMPLETION_TRACKS_VIEWS:
+        case FEATURE_COMPLETION_HAS_RULES:
             return true;
         case FEATURE_GRADE_HAS_GRADE:
         case FEATURE_GRADE_OUTCOMES:
@@ -45,6 +46,34 @@ function annotatepdfseminars_supports($feature) {
         default:
             return null;
     }
+}
+
+/**
+ * Information about an Activity cached with the course, including its completion rules.
+ *
+ * @param stdClass $coursemodule The course module.
+ * @return cached_cm_info|false The information, or false if the Activity is missing.
+ */
+function annotatepdfseminars_get_coursemodule_info($coursemodule) {
+    global $DB;
+
+    $activity = $DB->get_record(
+        'annotatepdfseminars',
+        ['id' => $coursemodule->instance],
+        'id, name, intro, introformat, completionreplies'
+    );
+    if (!$activity) {
+        return false;
+    }
+    $info = new cached_cm_info();
+    $info->name = $activity->name;
+    if ($coursemodule->showdescription) {
+        $info->content = format_module_intro('annotatepdfseminars', $activity, $coursemodule->id, false);
+    }
+    if ($coursemodule->completion == COMPLETION_TRACKING_AUTOMATIC) {
+        $info->customdata['customcompletionrules']['completionreplies'] = (int) $activity->completionreplies;
+    }
+    return $info;
 }
 
 /**

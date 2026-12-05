@@ -35,7 +35,7 @@ class backup_annotatepdfseminars_activity_structure_step extends backup_activity
         $activity = new backup_nested_element(
             'annotatepdfseminars',
             ['id'],
-            ['name', 'intro', 'introformat', 'timeclose', 'timecreated', 'timemodified']
+            ['name', 'intro', 'introformat', 'timeclose', 'completionreplies', 'timecreated', 'timemodified']
         );
 
         $documents = new backup_nested_element('documents');

@@ -36,7 +36,7 @@ final class backup_restore_test extends \advanced_testcase {
         $course = $this->getDataGenerator()->create_course();
         $activity = $this->getDataGenerator()->create_module(
             'annotatepdfseminars',
-            ['course' => $course->id, 'name' => 'Week 3', 'timeclose' => 1800000000]
+            ['course' => $course->id, 'name' => 'Week 3', 'timeclose' => 1800000000, 'completionreplies' => 3]
         );
 
         $bc = new \backup_controller(
@@ -67,6 +67,7 @@ final class backup_restore_test extends \advanced_testcase {
         $restored = $DB->get_record('annotatepdfseminars', ['course' => $target->id], '*', MUST_EXIST);
         $this->assertSame('Week 3', $restored->name);
         $this->assertEquals(1800000000, $restored->timeclose);
+        $this->assertEquals(3, $restored->completionreplies);
     }
 
     public function test_documents_and_their_pdfs_are_restored(): void {

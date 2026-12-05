@@ -109,6 +109,7 @@ class replies {
             'timemodified' => $now,
         ]);
         $this->log(event\reply_created::class, $id);
+        $this->update_completion((int) $USER->id);
         $this->notify_author_of_parent($parentid, $comment);
         return $id;
     }
@@ -167,6 +168,7 @@ class replies {
         }
         self::delete_or_keep_as_placeholder($id);
         $this->log(event\reply_deleted::class, $id);
+        $this->update_completion((int) $record->userid);
     }
 
     /**
@@ -223,6 +225,24 @@ class replies {
         $message->contexturlname = $a->document;
         $message->courseid = $this->cm->course;
         message_send($message);
+    }
+
+    /**
+     * Recalculate someone's completion of the Activity, if it depends on their Replies.
+     *
+     * @param int $userid The person whose Replies changed.
+     */
+    private function update_completion(int $userid): void {
+        global $CFG;
+        require_once($CFG->libdir . '/completionlib.php');
+
+        if (empty($this->cm->customdata['customcompletionrules']['completionreplies'])) {
+            return;
+        }
+        $completion = new \completion_info($this->cm->get_course());
+        if ($completion->is_enabled($this->cm) == COMPLETION_TRACKING_AUTOMATIC) {
+            $completion->update_state($this->cm, COMPLETION_UNKNOWN, $userid);
+        }
     }
 
     /**
