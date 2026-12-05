@@ -30,6 +30,8 @@ use mod_annotatepdfseminars\annotations;
  * @covers     \mod_annotatepdfseminars\event\annotation_deleted
  * @covers     \mod_annotatepdfseminars\event\reply_updated
  * @covers     \mod_annotatepdfseminars\event\reply_deleted
+ * @covers     \mod_annotatepdfseminars\event\reaction_added
+ * @covers     \mod_annotatepdfseminars\event\reaction_removed
  */
 final class events_test extends \advanced_testcase {
     public function test_adding_an_annotation_logs_annotation_created(): void {
@@ -128,6 +130,36 @@ final class events_test extends \advanced_testcase {
         foreach ($events as $event) {
             $this->assertEquals($cm->context, $event->get_context());
             $this->assertEquals($document->id, $event->other['documentid']);
+            $this->assertNotEmpty($event->get_description());
+        }
+    }
+
+    public function test_reacting_logs_reaction_added_and_removed(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $activity = $generator->create_module('annotatepdfseminars', ['course' => $course->id]);
+        $cm = get_fast_modinfo($course)->get_cm($activity->cmid);
+        $plugingenerator = $generator->get_plugin_generator('mod_annotatepdfseminars');
+        $document = $plugingenerator->create_document(['cmid' => $cm->id]);
+        $annotationid = $plugingenerator->create_annotation(
+            ['documentid' => $document->id, 'userid' => get_admin()->id, 'comment' => 'Start here.']
+        );
+        $this->setUser($generator->create_and_enrol($course, 'student'));
+        $reactions = new \mod_annotatepdfseminars\reactions($cm);
+
+        $sink = $this->redirectEvents();
+        $reactions->toggle(\mod_annotatepdfseminars\reactions::ANNOTATION, $annotationid, 'heart');
+        $reactions->toggle(\mod_annotatepdfseminars\reactions::ANNOTATION, $annotationid, 'heart');
+        $events = $sink->get_events();
+        $sink->close();
+
+        $this->assertSame([reaction_added::class, reaction_removed::class], array_map('get_class', $events));
+        foreach ($events as $event) {
+            $this->assertEquals($cm->context, $event->get_context());
+            $this->assertSame('annotation', $event->other['posttype']);
+            $this->assertEquals($annotationid, $event->other['postid']);
+            $this->assertSame('heart', $event->other['reaction']);
             $this->assertNotEmpty($event->get_description());
         }
     }

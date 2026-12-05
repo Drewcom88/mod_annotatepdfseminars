@@ -60,14 +60,22 @@ class reactions {
         if (reaction_type::tryFrom($reaction) === null) {
             throw new \invalid_parameter_exception('Unknown Reaction type.');
         }
-        $this->require_live_post($posttype, $postid);
+        $documentid = $this->require_live_post($posttype, $postid);
 
         $conditions = ['posttype' => $posttype, 'postid' => $postid, 'userid' => $USER->id, 'reaction' => $reaction];
+        $other = ['posttype' => $posttype, 'postid' => $postid, 'documentid' => $documentid, 'reaction' => $reaction];
         if ($id = $DB->get_field(self::TABLE, 'id', $conditions)) {
             $DB->delete_records(self::TABLE, ['id' => $id]);
+            event\reaction_removed::create(['objectid' => $id, 'context' => $this->cm->context, 'other' => $other])->trigger();
             return false;
         }
-        $DB->insert_record(self::TABLE, (object) ($conditions + ['timecreated' => time()]));
+        try {
+            $id = $DB->insert_record(self::TABLE, (object) ($conditions + ['timecreated' => time()]));
+        } catch (\dml_write_exception $e) {
+            // A simultaneous request added the same Reaction first; the outcome is the same.
+            return true;
+        }
+        event\reaction_added::create(['objectid' => $id, 'context' => $this->cm->context, 'other' => $other])->trigger();
         return true;
     }
 
@@ -76,24 +84,25 @@ class reactions {
      *
      * @param string $posttype ANNOTATION or REPLY.
      * @param int $postid The post's id.
+     * @return int The Document the post is on.
      * @throws \dml_missing_record_exception If it does not, or is.
      */
-    private function require_live_post(string $posttype, int $postid): void {
+    private function require_live_post(string $posttype, int $postid): int {
         global $DB;
 
         $sql = match ($posttype) {
-            self::ANNOTATION => "SELECT a.id
+            self::ANNOTATION => "SELECT a.documentid
                                    FROM {" . annotations::TABLE . "} a
                                    JOIN {annotatepdfseminars_document} d ON d.id = a.documentid
                                   WHERE a.id = :id AND a.deleted = 0 AND d.activityid = :activityid",
-            self::REPLY => "SELECT r.id
+            self::REPLY => "SELECT a.documentid
                               FROM {" . replies::TABLE . "} r
                               JOIN {" . annotations::TABLE . "} a ON a.id = r.annotationid
                               JOIN {annotatepdfseminars_document} d ON d.id = a.documentid
                              WHERE r.id = :id AND r.deleted = 0 AND d.activityid = :activityid",
             default => throw new \invalid_parameter_exception('Unknown kind of post.'),
         };
-        $DB->get_field_sql($sql, ['id' => $postid, 'activityid' => $this->cm->instance], MUST_EXIST);
+        return (int) $DB->get_field_sql($sql, ['id' => $postid, 'activityid' => $this->cm->instance], MUST_EXIST);
     }
 
     /**

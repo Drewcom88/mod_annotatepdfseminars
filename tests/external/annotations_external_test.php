@@ -31,6 +31,7 @@ use core_external\external_api;
  * @covers     \mod_annotatepdfseminars\external\delete_annotation
  * @covers     \mod_annotatepdfseminars\external\edit_reply
  * @covers     \mod_annotatepdfseminars\external\delete_reply
+ * @covers     \mod_annotatepdfseminars\external\toggle_reaction
  */
 final class annotations_external_test extends \advanced_testcase {
     /** @var \stdClass The course. */
@@ -226,5 +227,40 @@ final class annotations_external_test extends \advanced_testcase {
                 $this->assertInstanceOf(\dml_missing_record_exception::class, $e);
             }
         }
+    }
+
+    public function test_reactions_are_toggled_and_listed_with_each_post(): void {
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
+        $annotation = $this->add($this->activity->cmid, $this->document->id);
+        $reply = add_reply::execute($this->activity->cmid, $annotation['id'], 'A reply', 0);
+
+        $result = external_api::clean_returnvalue(toggle_reaction::execute_returns(),
+            toggle_reaction::execute($this->activity->cmid, 'reply', $reply['id'], 'heart'));
+        $this->assertTrue($result['added']);
+        $this->assertSame(['heart'], array_column($result['chips'], 'type'));
+
+        $listed = external_api::clean_returnvalue(get_annotations::execute_returns(),
+            get_annotations::execute($this->activity->cmid, $this->document->id))['annotations'];
+        $this->assertSame([], $listed[0]['reactions']);
+        $this->assertSame('heart', $listed[0]['replies'][0]['reactions'][0]['type']);
+        $this->assertTrue($listed[0]['replies'][0]['reactions'][0]['reacted']);
+    }
+
+    public function test_someone_outside_the_course_cannot_react(): void {
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
+        $annotation = $this->add($this->activity->cmid, $this->document->id);
+        $this->setUser($this->getDataGenerator()->create_user());
+
+        $this->expectException(\require_login_exception::class);
+        toggle_reaction::execute($this->activity->cmid, 'annotation', $annotation['id'], 'heart');
+    }
+
+    public function test_a_post_in_another_activity_cannot_be_reacted_to(): void {
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
+        $annotation = $this->add($this->activity->cmid, $this->document->id);
+        $other = $this->getDataGenerator()->create_module('annotatepdfseminars', ['course' => $this->course->id]);
+
+        $this->expectException(\dml_missing_record_exception::class);
+        toggle_reaction::execute($other->cmid, 'annotation', $annotation['id'], 'heart');
     }
 }

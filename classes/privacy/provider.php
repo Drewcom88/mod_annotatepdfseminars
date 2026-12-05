@@ -43,6 +43,23 @@ class provider implements
                                   JOIN {modules} m ON m.id = cm.module AND m.name = 'annotatepdfseminars'
                                   JOIN {context} ctx ON ctx.instanceid = cm.id AND ctx.contextlevel = :contextlevel";
 
+    /** @var string[] Join Reactions on Annotations, and on Replies, to their Activity's course module context. */
+    private const FROM_REACTIONS = [
+        "FROM {annotatepdfseminars_react} x
+         JOIN {annotatepdfseminars_annot} a ON x.posttype = 'annotation' AND a.id = x.postid
+         JOIN {annotatepdfseminars_document} d ON d.id = a.documentid
+         JOIN {course_modules} cm ON cm.instance = d.activityid
+         JOIN {modules} m ON m.id = cm.module AND m.name = 'annotatepdfseminars'
+         JOIN {context} ctx ON ctx.instanceid = cm.id AND ctx.contextlevel = :contextlevel",
+        "FROM {annotatepdfseminars_react} x
+         JOIN {annotatepdfseminars_reply} r ON x.posttype = 'reply' AND r.id = x.postid
+         JOIN {annotatepdfseminars_annot} a ON a.id = r.annotationid
+         JOIN {annotatepdfseminars_document} d ON d.id = a.documentid
+         JOIN {course_modules} cm ON cm.instance = d.activityid
+         JOIN {modules} m ON m.id = cm.module AND m.name = 'annotatepdfseminars'
+         JOIN {context} ctx ON ctx.instanceid = cm.id AND ctx.contextlevel = :contextlevel",
+    ];
+
     /** @var string Joins an Annotation to its Activity's course module context. */
     private const FROM = "FROM {annotatepdfseminars_annot} a
                           JOIN {annotatepdfseminars_document} d ON d.id = a.documentid
@@ -71,6 +88,11 @@ class provider implements
             'timecreated' => 'privacy:metadata:reply:timecreated',
             'timemodified' => 'privacy:metadata:reply:timemodified',
         ], 'privacy:metadata:reply');
+        $collection->add_database_table('annotatepdfseminars_react', [
+            'userid' => 'privacy:metadata:react:userid',
+            'reaction' => 'privacy:metadata:react:reaction',
+            'timecreated' => 'privacy:metadata:react:timecreated',
+        ], 'privacy:metadata:react');
         return $collection;
     }
 
@@ -85,6 +107,9 @@ class provider implements
         $params = ['contextlevel' => CONTEXT_MODULE, 'userid' => $userid];
         $contextlist->add_from_sql("SELECT DISTINCT ctx.id " . self::FROM . " WHERE a.userid = :userid", $params);
         $contextlist->add_from_sql("SELECT DISTINCT ctx.id " . self::FROM_REPLIES . " WHERE r.userid = :userid", $params);
+        foreach (self::FROM_REACTIONS as $from) {
+            $contextlist->add_from_sql("SELECT DISTINCT ctx.id $from WHERE x.userid = :userid", $params);
+        }
         return $contextlist;
     }
 
@@ -101,6 +126,9 @@ class provider implements
         $params = ['contextlevel' => CONTEXT_MODULE, 'contextid' => $context->id];
         $userlist->add_from_sql('userid', "SELECT a.userid " . self::FROM . " WHERE ctx.id = :contextid", $params);
         $userlist->add_from_sql('userid', "SELECT r.userid " . self::FROM_REPLIES . " WHERE ctx.id = :contextid", $params);
+        foreach (self::FROM_REACTIONS as $from) {
+            $userlist->add_from_sql('userid', "SELECT x.userid $from WHERE ctx.id = :contextid", $params);
+        }
     }
 
     /**
@@ -121,6 +149,7 @@ class provider implements
                 ['contextlevel' => CONTEXT_MODULE, 'contextid' => $context->id, 'userid' => $userid]
             );
             self::export_replies($context, $userid);
+            self::export_reactions($context, $userid);
             if (!$records) {
                 continue;
             }
@@ -193,6 +222,15 @@ class provider implements
             $replywhere .= " AND r.userid $insql";
             $params += $inparams;
         }
+        $reactionwhere = str_replace('a.userid', 'x.userid', $annotationwhere);
+        $reactionids = [];
+        foreach (self::FROM_REACTIONS as $from) {
+            $reactionids = array_merge($reactionids, $DB->get_fieldset_sql("SELECT x.id $from WHERE $reactionwhere", $params));
+        }
+        if ($reactionids) {
+            $DB->delete_records_list('annotatepdfseminars_react', 'id', $reactionids);
+        }
+
         $annotationids = $DB->get_fieldset_sql("SELECT a.id " . self::FROM . " WHERE $annotationwhere", $params);
         $replyids = $DB->get_fieldset_sql("SELECT r.id " . self::FROM_REPLIES . " WHERE $replywhere ORDER BY r.id DESC", $params);
 
@@ -245,5 +283,35 @@ class provider implements
             [get_string('privacy:replies', 'annotatepdfseminars')],
             (object) ['replies' => $replies]
         );
+    }
+
+    /**
+     * Export a person's Reactions in an Activity.
+     *
+     * @param \context_module $context The Activity's context.
+     * @param int $userid The person.
+     */
+    private static function export_reactions(\context_module $context, int $userid): void {
+        global $DB;
+
+        $records = [];
+        foreach (self::FROM_REACTIONS as $from) {
+            $records = array_merge($records, array_values($DB->get_records_sql(
+                "SELECT x.*, d.title $from WHERE ctx.id = :contextid AND x.userid = :userid",
+                ['contextlevel' => CONTEXT_MODULE, 'contextid' => $context->id, 'userid' => $userid]
+            )));
+        }
+        if (!$records) {
+            return;
+        }
+        usort($records, fn($a, $b) => $a->id <=> $b->id);
+        $reactions = array_map(fn(\stdClass $record) => (object) [
+            'document' => format_string($record->title, true, ['context' => $context]),
+            'on' => $record->posttype,
+            'reaction' => get_string('reaction:' . $record->reaction, 'annotatepdfseminars'),
+            'timecreated' => transform::datetime($record->timecreated),
+        ], $records);
+        writer::with_context($context)->export_data([get_string('privacy:reactions', 'annotatepdfseminars')],
+            (object) ['reactions' => $reactions]);
     }
 }

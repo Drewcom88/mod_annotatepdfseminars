@@ -199,4 +199,46 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
 
         $this->assertSame([], $this->remaining_replies());
     }
+
+    /**
+     * React to the first Annotation as a given person.
+     *
+     * @param \stdClass $user The person.
+     * @param string $reaction The Reaction type.
+     */
+    private function react_as(\stdClass $user, string $reaction): void {
+        global $DB;
+        $this->setUser($user);
+        $annotationid = $DB->get_field('annotatepdfseminars_annot', 'MIN(id)', ['documentid' => $this->document->id]);
+        (new \mod_annotatepdfseminars\reactions($this->cm))->toggle('annotation', $annotationid, $reaction);
+        $this->setUser();
+    }
+
+    public function test_someone_who_only_reacted_is_found_and_their_reactions_exported(): void {
+        $eve = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        $this->react_as($eve, 'heart');
+
+        $this->assertEquals([$this->cm->context->id], provider::get_contexts_for_userid($eve->id)->get_contextids());
+        $userlist = new userlist($this->cm->context, 'mod_annotatepdfseminars');
+        provider::get_users_in_context($userlist);
+        $this->assertContains((int) $eve->id, array_map('intval', $userlist->get_userids()));
+
+        provider::export_user_data(new approved_contextlist($eve, 'mod_annotatepdfseminars', [$this->cm->context->id]));
+        $data = writer::with_context($this->cm->context)->get_data([get_string('privacy:reactions', 'annotatepdfseminars')]);
+        $this->assertSame('Heart', $data->reactions[0]->reaction);
+        $this->assertSame('Chapter four', $data->reactions[0]->document);
+    }
+
+    public function test_a_persons_reactions_are_deleted_and_everyones_with_the_activity(): void {
+        global $DB;
+        $eve = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        $this->react_as($eve, 'heart');
+        $this->react_as($this->carl, 'tick');
+
+        provider::delete_data_for_users(new approved_userlist($this->cm->context, 'mod_annotatepdfseminars', [$eve->id]));
+        $this->assertSame(['tick'], array_values($DB->get_fieldset('annotatepdfseminars_react', 'reaction')));
+
+        provider::delete_data_for_all_users_in_context($this->cm->context);
+        $this->assertFalse($DB->record_exists('annotatepdfseminars_react', []));
+    }
 }

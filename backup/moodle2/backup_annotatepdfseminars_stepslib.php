@@ -50,12 +50,20 @@ class backup_annotatepdfseminars_activity_structure_step extends backup_activity
         $reply = new backup_nested_element('reply', ['id'], [
             'parentid', 'userid', 'comment', 'deleted', 'timeedited', 'timecreated', 'timemodified',
         ]);
+        $annotationreactions = new backup_nested_element('annotationreactions');
+        $annotationreaction = new backup_nested_element('annotationreaction', ['id'], ['userid', 'reaction', 'timecreated']);
+        $replyreactions = new backup_nested_element('replyreactions');
+        $replyreaction = new backup_nested_element('replyreaction', ['id'], ['userid', 'reaction', 'timecreated']);
         $activity->add_child($documents);
         $documents->add_child($document);
         $document->add_child($annotations);
         $annotations->add_child($annotation);
         $annotation->add_child($replies);
         $replies->add_child($reply);
+        $annotation->add_child($annotationreactions);
+        $annotationreactions->add_child($annotationreaction);
+        $reply->add_child($replyreactions);
+        $replyreactions->add_child($replyreaction);
 
         $activity->set_source_table('annotatepdfseminars', ['id' => backup::VAR_ACTIVITYID]);
         $document->set_source_table('annotatepdfseminars_document', ['activityid' => backup::VAR_PARENTID], 'sortorder, id');
@@ -67,8 +75,16 @@ class backup_annotatepdfseminars_activity_structure_step extends backup_activity
             // Oldest first, so a Reply is always restored after the Reply it responds to.
             $reply->set_source_table('annotatepdfseminars_reply', ['annotationid' => backup::VAR_PARENTID], 'id');
         }
+        if ($this->get_setting_value('userinfo')) {
+            $annotationreaction->set_source_table('annotatepdfseminars_react',
+                ['posttype' => backup_helper::is_sqlparam('annotation'), 'postid' => backup::VAR_PARENTID], 'id');
+            $replyreaction->set_source_table('annotatepdfseminars_react',
+                ['posttype' => backup_helper::is_sqlparam('reply'), 'postid' => backup::VAR_PARENTID], 'id');
+        }
         $annotation->annotate_ids('user', 'userid');
         $reply->annotate_ids('user', 'userid');
+        $annotationreaction->annotate_ids('user', 'userid');
+        $replyreaction->annotate_ids('user', 'userid');
 
         $activity->annotate_files('mod_annotatepdfseminars', 'intro', null);
         $document->annotate_files('mod_annotatepdfseminars', \mod_annotatepdfseminars\documents::FILEAREA, 'id');

@@ -70,4 +70,11 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'mod/annotatepdfseminars:view',
     ],
+    'mod_annotatepdfseminars_toggle_reaction' => [
+        'classname' => \mod_annotatepdfseminars\external\toggle_reaction::class,
+        'description' => 'Add or remove your Reaction on an Annotation or Reply.',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'mod/annotatepdfseminars:annotate',
+    ],
 ];

@@ -45,6 +45,14 @@ class restore_annotatepdfseminars_activity_structure_step extends restore_activi
                 'annotatepdfseminars_reply',
                 '/activity/annotatepdfseminars/documents/document/annotations/annotation/replies/reply'
             );
+            $paths[] = new restore_path_element(
+                'annotatepdfseminars_annotationreaction',
+                '/activity/annotatepdfseminars/documents/document/annotations/annotation/annotationreactions/annotationreaction'
+            );
+            $paths[] = new restore_path_element(
+                'annotatepdfseminars_replyreaction',
+                '/activity/annotatepdfseminars/documents/document/annotations/annotation/replies/reply/replyreactions/replyreaction'
+            );
         }
         return $this->prepare_activity_structure($paths);
     }
@@ -124,6 +132,47 @@ class restore_annotatepdfseminars_activity_structure_step extends restore_activi
         }
         $newid = $DB->insert_record('annotatepdfseminars_reply', $data);
         $this->set_mapping('annotatepdfseminars_reply', $oldid, $newid);
+    }
+
+    /**
+     * Restore a Reaction on an Annotation.
+     *
+     * @param array $data The backed-up Reaction.
+     */
+    protected function process_annotatepdfseminars_annotationreaction($data) {
+        $this->restore_reaction((object) $data, 'annotation', $this->get_new_parentid('annotatepdfseminars_annot'));
+    }
+
+    /**
+     * Restore a Reaction on a Reply.
+     *
+     * @param array $data The backed-up Reaction.
+     */
+    protected function process_annotatepdfseminars_replyreaction($data) {
+        $this->restore_reaction((object) $data, 'reply', $this->get_new_parentid('annotatepdfseminars_reply'));
+    }
+
+    /**
+     * Restore a Reaction, if its post and its Reactor are restored too.
+     *
+     * @param stdClass $data The backed-up Reaction.
+     * @param string $posttype annotation or reply.
+     * @param int|null $postid The restored post's id.
+     */
+    private function restore_reaction(stdClass $data, string $posttype, ?int $postid): void {
+        global $DB;
+
+        $userid = $this->get_mappingid('user', $data->userid);
+        if (!$postid || !$userid) {
+            return;
+        }
+        $DB->insert_record('annotatepdfseminars_react', (object) [
+            'posttype' => $posttype,
+            'postid' => $postid,
+            'userid' => $userid,
+            'reaction' => $data->reaction,
+            'timecreated' => $data->timecreated,
+        ]);
     }
 
     /**

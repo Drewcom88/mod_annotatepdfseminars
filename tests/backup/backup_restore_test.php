@@ -250,4 +250,35 @@ final class backup_restore_test extends \advanced_testcase {
         $this->assertTrue($thread[1]->isedited);
         $this->assertStringContainsString('Which title, exactly?', $thread[1]->commenthtml);
     }
+
+    public function test_reactions_are_restored_with_user_data(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$cmid, $student] = $this->annotated_activity();
+        $cm = get_fast_modinfo(get_course($DB->get_field('course_modules', 'course', ['id' => $cmid])))->get_cm($cmid);
+        $annotation = $DB->get_record_sql('SELECT a.* FROM {annotatepdfseminars_annot} a
+            JOIN {annotatepdfseminars_document} d ON d.id = a.documentid WHERE d.activityid = ?', [$cm->instance]);
+        $firstreply = (new \mod_annotatepdfseminars\replies($cm, $annotation->id))->list()[0];
+        $this->setUser($student);
+        $reactions = new \mod_annotatepdfseminars\reactions($cm);
+        $reactions->toggle('annotation', $annotation->id, 'heart');
+        $reactions->toggle('reply', $firstreply->id, 'thinking');
+
+        $target = $this->getDataGenerator()->create_course();
+        $this->setAdminUser();
+        $restoredcmid = $this->backup_and_restore($cmid, $target->id, true);
+        $restoredcm = get_fast_modinfo($target)->get_cm($restoredcmid);
+        $this->setUser($student);
+
+        $document = (new \mod_annotatepdfseminars\documents($restoredcm))->list()[0];
+        $restoredannotation = (new \mod_annotatepdfseminars\annotations($restoredcm, $document->id))->list()[0];
+        $restoredreply = (new \mod_annotatepdfseminars\replies($restoredcm, $restoredannotation->id))->list()[0];
+        $restoredreactions = new \mod_annotatepdfseminars\reactions($restoredcm);
+        $annotationchips = $restoredreactions->chips('annotation', [$restoredannotation->id])[$restoredannotation->id];
+        $replychips = $restoredreactions->chips('reply', [$restoredreply->id])[$restoredreply->id];
+        $this->assertSame(['heart'], array_column($annotationchips, 'type'));
+        $this->assertTrue($annotationchips[0]['reacted']);
+        $this->assertSame(['thinking'], array_column($replychips, 'type'));
+    }
 }

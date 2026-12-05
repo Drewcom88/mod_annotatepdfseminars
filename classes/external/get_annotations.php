@@ -22,6 +22,7 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use mod_annotatepdfseminars\annotations;
+use mod_annotatepdfseminars\reactions;
 use mod_annotatepdfseminars\replies;
 
 /**
@@ -58,8 +59,18 @@ class get_annotations extends external_api {
         require_capability('mod/annotatepdfseminars:view', $cm->context);
 
         $listed = (new annotations($cm, $params['documentid']))->list();
+        $threads = [];
+        foreach ($listed as $annotation) {
+            $threads[$annotation->id] = (new replies($cm, $annotation->id))->list();
+        }
+        $reactions = new reactions($cm);
+        $annotationchips = $reactions->chips(reactions::ANNOTATION, array_column($listed, 'id'));
+        $replychips = $reactions->chips(reactions::REPLY, array_column(array_merge([], ...array_values($threads)), 'id'));
+
         return ['annotations' => array_map(fn(\stdClass $annotation) => (array) $annotation + [
-            'replies' => array_map(fn(\stdClass $reply) => (array) $reply, (new replies($cm, $annotation->id))->list()),
+            'reactions' => $annotationchips[$annotation->id],
+            'replies' => array_map(fn(\stdClass $reply) => (array) $reply + ['reactions' => $replychips[$reply->id]],
+                $threads[$annotation->id]),
         ], $listed)];
     }
 
@@ -75,6 +86,20 @@ class get_annotations extends external_api {
             'width' => new external_value(PARAM_FLOAT, 'Width, as a fraction of the page\'s width'),
             'height' => new external_value(PARAM_FLOAT, 'Height, as a fraction of the page\'s height'),
         ]);
+    }
+
+    /**
+     * Describe a post's Chips.
+     *
+     * @return external_multiple_structure
+     */
+    public static function chips_structure(): external_multiple_structure {
+        return new external_multiple_structure(new external_single_structure([
+            'type' => new external_value(PARAM_ALPHA, 'The Reaction type\'s key'),
+            'count' => new external_value(PARAM_INT, 'How many people reacted with it'),
+            'reacted' => new external_value(PARAM_BOOL, 'Whether the current user did'),
+            'description' => new external_value(PARAM_TEXT, 'Who reacted, as far as the current user may see'),
+        ]), 'The post\'s Chips, in the fixed order');
     }
 
     /**
@@ -97,6 +122,7 @@ class get_annotations extends external_api {
                 'isdeleted' => new external_value(PARAM_BOOL, 'Whether it is a placeholder kept for its Replies'),
                 'comment' => new external_value(PARAM_RAW, 'The comment, as plain text'),
                 'commenthtml' => new external_value(PARAM_RAW, 'The comment, as HTML'),
+                'reactions' => self::chips_structure(),
                 'replies' => new external_multiple_structure(new external_single_structure([
                     'id' => new external_value(PARAM_INT, 'The Reply\'s id'),
                     'parentid' => new external_value(
@@ -112,6 +138,7 @@ class get_annotations extends external_api {
                     'isdeleted' => new external_value(PARAM_BOOL, 'Whether it is a placeholder kept for its Replies'),
                     'comment' => new external_value(PARAM_RAW, 'The comment, as plain text'),
                     'commenthtml' => new external_value(PARAM_RAW, 'The comment, as HTML'),
+                    'reactions' => self::chips_structure(),
                 ]), 'The thread, each Reply followed by the Replies to it'),
             ])),
         ]);
