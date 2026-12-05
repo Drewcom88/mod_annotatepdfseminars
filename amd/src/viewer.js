@@ -124,6 +124,7 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
     let pending = null;
     let drawer = null;
     let selectedId = null;
+    let listVersion = 0;
 
     const drawMarks = () => {
         marks.replaceChildren(...annotations.filter(a => a.page === current && !a.isdeleted).flatMap(a => a.rects.map(rect => {
@@ -146,6 +147,8 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
      * List the Annotations in the sidebar: by page in reading order, or newest first.
      */
     const renderList = async() => {
+        // Renders can overlap (a page turn and a refresh, say); only the most recently requested one is shown.
+        const version = ++listVersion;
         const canannotate = root.dataset.canannotate === '1';
         const candeleteany = root.dataset.candeleteany === '1';
         const permissions = post => ({
@@ -179,6 +182,9 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
             groups,
             annotations: [...entries].sort((a, b) => b.id - a.id),
         });
+        if (version !== listVersion) {
+            return;
+        }
         Templates.replaceNodeContents(list, html, js);
 
         // Bring the current page's Annotations into view within the sidebar, without scrolling the page.
