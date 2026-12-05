@@ -97,5 +97,20 @@ function xmldb_annotatepdfseminars_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026113008, 'annotatepdfseminars');
     }
 
+    if ($oldversion < 2026120500) {
+        foreach (['annotatepdfseminars_annot', 'annotatepdfseminars_reply'] as $tablename) {
+            $table = new xmldb_table($tablename);
+            $deleted = new xmldb_field('deleted', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'comment');
+            if (!$dbman->field_exists($table, $deleted)) {
+                $dbman->add_field($table, $deleted);
+            }
+            $timeedited = new xmldb_field('timeedited', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'deleted');
+            if (!$dbman->field_exists($table, $timeedited)) {
+                $dbman->add_field($table, $timeedited);
+            }
+        }
+        upgrade_mod_savepoint(true, 2026120500, 'annotatepdfseminars');
+    }
+
     return true;
 }

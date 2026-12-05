@@ -39,6 +39,30 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'mod/annotatepdfseminars:annotate',
     ],
+    'mod_annotatepdfseminars_delete_annotation' => [
+        'classname' => \mod_annotatepdfseminars\external\delete_annotation::class,
+        'description' => 'Delete an Annotation: your own, or anyone\'s with permission.',
+        'type' => 'write',
+        'ajax' => true,
+    ],
+    'mod_annotatepdfseminars_delete_reply' => [
+        'classname' => \mod_annotatepdfseminars\external\delete_reply::class,
+        'description' => 'Delete a Reply: your own, or anyone\'s with permission.',
+        'type' => 'write',
+        'ajax' => true,
+    ],
+    'mod_annotatepdfseminars_edit_annotation' => [
+        'classname' => \mod_annotatepdfseminars\external\edit_annotation::class,
+        'description' => 'Change the comment on one of your Annotations.',
+        'type' => 'write',
+        'ajax' => true,
+    ],
+    'mod_annotatepdfseminars_edit_reply' => [
+        'classname' => \mod_annotatepdfseminars\external\edit_reply::class,
+        'description' => 'Change the comment on one of your Replies.',
+        'type' => 'write',
+        'ajax' => true,
+    ],
     'mod_annotatepdfseminars_get_annotations' => [
         'classname' => \mod_annotatepdfseminars\external\get_annotations::class,
         'description' => 'Get the Annotations on a Document.',

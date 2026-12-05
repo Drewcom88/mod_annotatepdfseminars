@@ -27,6 +27,10 @@ use core_external\external_api;
  * @covers     \mod_annotatepdfseminars\external\add_annotation
  * @covers     \mod_annotatepdfseminars\external\get_annotations
  * @covers     \mod_annotatepdfseminars\external\add_reply
+ * @covers     \mod_annotatepdfseminars\external\edit_annotation
+ * @covers     \mod_annotatepdfseminars\external\delete_annotation
+ * @covers     \mod_annotatepdfseminars\external\edit_reply
+ * @covers     \mod_annotatepdfseminars\external\delete_reply
  */
 final class annotations_external_test extends \advanced_testcase {
     /** @var \stdClass The course. */
@@ -149,5 +153,74 @@ final class annotations_external_test extends \advanced_testcase {
 
         $this->expectException(\dml_missing_record_exception::class);
         add_reply::execute($other->cmid, $annotation['id'], 'A reply', 0);
+    }
+
+    /**
+     * Call each edit and delete web service on a post, as the viewer does.
+     *
+     * @param int $cmid The Activity's course module id.
+     * @param int $annotationid An Annotation.
+     * @param int $replyid A Reply to it.
+     * @return array Callables, by web service name.
+     */
+    private function edit_and_delete_calls(int $cmid, int $annotationid, int $replyid): array {
+        return [
+            'edit_annotation' => fn() => edit_annotation::execute($cmid, $annotationid, 'Edited'),
+            'edit_reply' => fn() => edit_reply::execute($cmid, $replyid, 'Edited'),
+            'delete_reply' => fn() => delete_reply::execute($cmid, $replyid),
+            'delete_annotation' => fn() => delete_annotation::execute($cmid, $annotationid),
+        ];
+    }
+
+    public function test_an_author_edits_and_deletes_through_the_web_services(): void {
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
+        $annotation = $this->add($this->activity->cmid, $this->document->id);
+        $reply = add_reply::execute($this->activity->cmid, $annotation['id'], 'A reply', 0);
+        $calls = $this->edit_and_delete_calls($this->activity->cmid, $annotation['id'], $reply['id']);
+
+        $calls['edit_annotation']();
+        $calls['edit_reply']();
+        $listed = external_api::clean_returnvalue(get_annotations::execute_returns(),
+            get_annotations::execute($this->activity->cmid, $this->document->id))['annotations'];
+        $this->assertTrue($listed[0]['isedited']);
+        $this->assertTrue($listed[0]['replies'][0]['isedited']);
+
+        $calls['delete_reply']();
+        $calls['delete_annotation']();
+        $listed = external_api::clean_returnvalue(get_annotations::execute_returns(),
+            get_annotations::execute($this->activity->cmid, $this->document->id))['annotations'];
+        $this->assertSame([], $listed);
+    }
+
+    public function test_someone_outside_the_course_cannot_edit_or_delete(): void {
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
+        $annotation = $this->add($this->activity->cmid, $this->document->id);
+        $reply = add_reply::execute($this->activity->cmid, $annotation['id'], 'A reply', 0);
+        $this->setUser($this->getDataGenerator()->create_user());
+
+        foreach ($this->edit_and_delete_calls($this->activity->cmid, $annotation['id'], $reply['id']) as $name => $call) {
+            try {
+                $call();
+                $this->fail("{$name} let someone outside the course in.");
+            } catch (\require_login_exception $e) {
+                $this->assertInstanceOf(\require_login_exception::class, $e);
+            }
+        }
+    }
+
+    public function test_posts_from_another_activity_cannot_be_edited_or_deleted(): void {
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
+        $annotation = $this->add($this->activity->cmid, $this->document->id);
+        $reply = add_reply::execute($this->activity->cmid, $annotation['id'], 'A reply', 0);
+        $other = $this->getDataGenerator()->create_module('annotatepdfseminars', ['course' => $this->course->id]);
+
+        foreach ($this->edit_and_delete_calls($other->cmid, $annotation['id'], $reply['id']) as $name => $call) {
+            try {
+                $call();
+                $this->fail("{$name} reached a post in another activity.");
+            } catch (\dml_missing_record_exception $e) {
+                $this->assertInstanceOf(\dml_missing_record_exception::class, $e);
+            }
+        }
     }
 }

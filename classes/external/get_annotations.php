@@ -93,6 +93,8 @@ class get_annotations extends external_api {
                 'author' => new external_value(PARAM_TEXT, 'The author\'s full name'),
                 'isown' => new external_value(PARAM_BOOL, 'Whether the current user wrote it'),
                 'isteacher' => new external_value(PARAM_BOOL, 'Whether its author carries the Teacher badge'),
+                'isedited' => new external_value(PARAM_BOOL, 'Whether its comment has been edited'),
+                'isdeleted' => new external_value(PARAM_BOOL, 'Whether it is a placeholder kept for its Replies'),
                 'commenthtml' => new external_value(PARAM_RAW, 'The comment, as HTML'),
                 'replies' => new external_multiple_structure(new external_single_structure([
                     'id' => new external_value(PARAM_INT, 'The Reply\'s id'),
@@ -105,6 +107,8 @@ class get_annotations extends external_api {
                     'author' => new external_value(PARAM_TEXT, 'The author\'s full name'),
                     'isown' => new external_value(PARAM_BOOL, 'Whether the current user wrote it'),
                     'isteacher' => new external_value(PARAM_BOOL, 'Whether its author carries the Teacher badge'),
+                    'isedited' => new external_value(PARAM_BOOL, 'Whether its comment has been edited'),
+                    'isdeleted' => new external_value(PARAM_BOOL, 'Whether it is a placeholder kept for its Replies'),
                     'commenthtml' => new external_value(PARAM_RAW, 'The comment, as HTML'),
                 ]), 'The thread, each Reply followed by the Replies to it'),
             ])),

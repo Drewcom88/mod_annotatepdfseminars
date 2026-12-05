@@ -55,6 +55,29 @@ class replies {
     }
 
     /**
+     * Work with the thread that holds a given Reply.
+     *
+     * @param \cm_info $cm The Activity's course module.
+     * @param int $replyid The Reply's id.
+     * @return self
+     * @throws \dml_missing_record_exception If the Activity has no such Reply.
+     */
+    public static function containing(\cm_info $cm, int $replyid): self {
+        global $DB;
+
+        $annotationid = $DB->get_field_sql(
+            "SELECT r.annotationid
+               FROM {" . self::TABLE . "} r
+               JOIN {" . annotations::TABLE . "} a ON a.id = r.annotationid
+               JOIN {annotatepdfseminars_document} d ON d.id = a.documentid
+              WHERE r.id = :id AND d.activityid = :activityid",
+            ['id' => $replyid, 'activityid' => $cm->instance],
+            MUST_EXIST
+        );
+        return new self($cm, (int) $annotationid);
+    }
+
+    /**
      * Add the current user's Reply to the Annotation, or to one of the Replies in its thread.
      *
      * @param string $comment The comment, as plain text.
@@ -69,8 +92,11 @@ class replies {
         if ($comment === '') {
             throw new \moodle_exception('commentrequired', 'annotatepdfseminars');
         }
-        if ($parentid !== null && !$DB->record_exists(self::TABLE, ['id' => $parentid, 'annotationid' => $this->annotation->id])) {
-            throw new \invalid_parameter_exception('A Reply can only respond to a Reply in the same thread.');
+        $parentexists = $parentid === null
+            ? !$this->annotation->deleted
+            : $DB->record_exists(self::TABLE, ['id' => $parentid, 'annotationid' => $this->annotation->id, 'deleted' => 0]);
+        if (!$parentexists) {
+            throw new \invalid_parameter_exception('A Reply can only respond to a post in the same thread that is not deleted.');
         }
 
         $now = time();
@@ -82,19 +108,109 @@ class replies {
             'timecreated' => $now,
             'timemodified' => $now,
         ]);
-        event\reply_created::create([
+        $this->log(event\reply_created::class, $id);
+        return $id;
+    }
+
+    /**
+     * Change the comment on one of the current user's Replies.
+     *
+     * @param int $id The Reply's id.
+     * @param string $comment The new comment, as plain text.
+     * @throws \dml_missing_record_exception If the thread has no such Reply.
+     */
+    public function edit(int $id, string $comment): void {
+        global $DB, $USER;
+
+        require_capability('mod/annotatepdfseminars:annotate', $this->cm->context);
+        $record = $DB->get_record(self::TABLE, ['id' => $id, 'annotationid' => $this->annotation->id, 'deleted' => 0],
+            '*', MUST_EXIST);
+        if ($record->userid != $USER->id) {
+            throw new \moodle_exception('notyours', 'annotatepdfseminars');
+        }
+        $comment = trim($comment);
+        if ($comment === '') {
+            throw new \moodle_exception('commentrequired', 'annotatepdfseminars');
+        }
+        $now = time();
+        $DB->update_record(self::TABLE, (object) ['id' => $id, 'comment' => $comment, 'timeedited' => $now,
+            'timemodified' => $now]);
+        $this->log(event\reply_updated::class, $id);
+    }
+
+    /**
+     * Delete one of the thread's Replies: the current user's own, or anyone's with permission.
+     *
+     * A Reply with Replies beneath it is kept as a placeholder, without its author or content.
+     *
+     * @param int $id The Reply's id.
+     * @throws \dml_missing_record_exception If the thread has no such Reply.
+     */
+    public function delete(int $id): void {
+        global $DB, $USER;
+
+        $record = $DB->get_record(self::TABLE, ['id' => $id, 'annotationid' => $this->annotation->id, 'deleted' => 0],
+            '*', MUST_EXIST);
+        if ($record->userid != $USER->id) {
+            require_capability('mod/annotatepdfseminars:deleteany', $this->cm->context);
+        } else {
+            require_capability('mod/annotatepdfseminars:annotate', $this->cm->context);
+        }
+        self::delete_or_keep_as_placeholder($id);
+        $this->log(event\reply_deleted::class, $id);
+    }
+
+    /**
+     * Log an event about one of the thread's Replies.
+     *
+     * @param string $eventclass The event's class.
+     * @param int $id The Reply's id.
+     */
+    private function log(string $eventclass, int $id): void {
+        $eventclass::create([
             'objectid' => $id,
             'context' => $this->cm->context,
             'other' => ['annotationid' => (int) $this->annotation->id, 'documentid' => (int) $this->annotation->documentid],
         ])->trigger();
-        return $id;
+    }
+
+    /**
+     * Remove a Reply, or blank it into a placeholder if Replies respond to it, then remove any placeholders above
+     * it, up to and including its Annotation, that no longer have anything beneath them.
+     *
+     * @param int $id The Reply's id.
+     */
+    public static function delete_or_keep_as_placeholder(int $id): void {
+        global $DB;
+
+        $record = $DB->get_record(self::TABLE, ['id' => $id], '*', MUST_EXIST);
+        if ($DB->record_exists(self::TABLE, ['parentid' => $id])) {
+            $DB->update_record(self::TABLE, (object) ['id' => $id, 'userid' => 0, 'comment' => '', 'deleted' => 1,
+                'timeedited' => 0, 'timemodified' => time()]);
+            return;
+        }
+        $DB->delete_records(self::TABLE, ['id' => $id]);
+
+        // Tidy up: a placeholder exists only for what is beneath it.
+        $parentid = $record->parentid;
+        while ($parentid) {
+            $parent = $DB->get_record(self::TABLE, ['id' => $parentid], 'id, parentid, deleted', MUST_EXIST);
+            if (!$parent->deleted || $DB->record_exists(self::TABLE, ['parentid' => $parent->id])) {
+                return;
+            }
+            $DB->delete_records(self::TABLE, ['id' => $parent->id]);
+            $parentid = $parent->parentid;
+        }
+        if (!$DB->record_exists(self::TABLE, ['annotationid' => $record->annotationid])) {
+            $DB->delete_records(annotations::TABLE, ['id' => $record->annotationid, 'deleted' => 1]);
+        }
     }
 
     /**
      * List the thread as the current user sees it: each Reply followed by the Replies to it, oldest first.
      *
-     * @return \stdClass[] Each with id, parentid, depth (1 for a Reply to the Annotation), author, isown, isteacher
-     *     and commenthtml.
+     * @return \stdClass[] Each with id, parentid, depth (1 for a Reply to the Annotation), author, isown, isteacher,
+     *     isedited, isdeleted and commenthtml. A deleted Reply kept for those beneath it has no author or comment.
      */
     public function list(): array {
         global $DB, $USER;
@@ -103,7 +219,7 @@ class replies {
         $records = $DB->get_records_sql(
             "SELECT r.*{$userfields->selects}
                FROM {" . self::TABLE . "} r
-               JOIN {user} u ON u.id = r.userid
+          LEFT JOIN {user} u ON u.id = r.userid
               WHERE r.annotationid = :annotationid
            ORDER BY r.id",
             ['annotationid' => $this->annotation->id] + $userfields->params
@@ -121,10 +237,12 @@ class replies {
                     'id' => (int) $record->id,
                     'parentid' => $record->parentid === null ? null : (int) $record->parentid,
                     'depth' => $depth,
-                    'author' => fullname($record),
-                    'isown' => $record->userid == $USER->id,
-                    'isteacher' => isset($teachers[$record->userid]),
-                    'commenthtml' => annotations::comment_html($record->comment, $this->cm->context),
+                    'author' => $record->deleted ? '' : fullname($record),
+                    'isown' => !$record->deleted && $record->userid == $USER->id,
+                    'isteacher' => !$record->deleted && isset($teachers[$record->userid]),
+                    'isedited' => !$record->deleted && $record->timeedited > 0,
+                    'isdeleted' => (bool) $record->deleted,
+                    'commenthtml' => $record->deleted ? '' : annotations::comment_html($record->comment, $this->cm->context),
                 ];
                 $walk((int) $record->id, $depth + 1);
             }

@@ -85,7 +85,10 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
      */
     private function remaining_comments(): array {
         global $DB;
-        return array_values($DB->get_fieldset('annotatepdfseminars_annot', 'comment', ['documentid' => $this->document->id]));
+        return array_values($DB->get_fieldset_sql(
+            'SELECT comment FROM {annotatepdfseminars_annot} WHERE documentid = ? ORDER BY id',
+            [$this->document->id]
+        ));
     }
 
     public function test_an_annotators_contexts_and_the_contexts_people_annotated_in_are_found(): void {
@@ -149,7 +152,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
      */
     private function remaining_replies(): array {
         global $DB;
-        return array_values($DB->get_fieldset('annotatepdfseminars_reply', 'comment'));
+        return array_values($DB->get_fieldset_sql('SELECT comment FROM {annotatepdfseminars_reply} ORDER BY id'));
     }
 
     public function test_someone_who_only_replied_is_found_and_their_replies_exported(): void {
@@ -167,7 +170,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertSame('Chapter four', $data->replies[0]->document);
     }
 
-    public function test_a_persons_replies_are_deleted_with_the_replies_beneath_them(): void {
+    public function test_a_persons_replies_are_deleted_leaving_placeholders_for_others_replies(): void {
         $dee = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
         $deesreply = $this->reply_as($dee, 'Dee\'s reply');
         $this->reply_as($this->carl, 'Carl answers Dee', $deesreply);
@@ -175,16 +178,18 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
 
         provider::delete_data_for_user(new approved_contextlist($dee, 'mod_annotatepdfseminars', [$this->cm->context->id]));
 
-        $this->assertSame(['Carl\'s own reply'], $this->remaining_replies());
+        $this->assertSame(['', 'Carl answers Dee', 'Carl\'s own reply'], $this->remaining_replies());
+        $this->assertEmpty(provider::get_contexts_for_userid($dee->id)->get_contextids());
     }
 
-    public function test_deleting_a_persons_annotation_deletes_its_thread(): void {
+    public function test_deleting_a_persons_annotation_keeps_others_replies_under_a_placeholder(): void {
         $this->reply_as($this->carl, 'Carl replies to Bea');
 
         provider::delete_data_for_users(new approved_userlist($this->cm->context, 'mod_annotatepdfseminars', [$this->bea->id]));
 
-        $this->assertSame(['Carl\'s comment'], $this->remaining_comments());
-        $this->assertSame([], $this->remaining_replies());
+        $this->assertSame(['', 'Carl\'s comment'], $this->remaining_comments());
+        $this->assertSame(['Carl replies to Bea'], $this->remaining_replies());
+        $this->assertEmpty(provider::get_contexts_for_userid($this->bea->id)->get_contextids());
     }
 
     public function test_everyones_replies_in_an_activity_are_deleted(): void {

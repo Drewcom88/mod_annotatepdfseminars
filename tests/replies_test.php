@@ -140,4 +140,99 @@ final class replies_test extends \advanced_testcase {
         $this->assertFalse($students->isteacher);
         $this->assertTrue($students->isown);
     }
+
+    public function test_an_author_edits_their_reply_and_only_they_can(): void {
+        $this->become('student');
+        $replies = new replies($this->cm, $this->annotationid);
+        $id = $replies->add('First thoughts.');
+
+        $replies->edit($id, 'Second thoughts.');
+        $this->assertTrue($replies->list()[0]->isedited);
+        $this->assertStringContainsString('Second thoughts.', $replies->list()[0]->commenthtml);
+
+        $this->become('editingteacher');
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('notyours', 'annotatepdfseminars'));
+        (new replies($this->cm, $this->annotationid))->edit($id, 'Not yours.');
+    }
+
+    public function test_deleting_a_reply_with_replies_leaves_a_placeholder(): void {
+        $this->become('student');
+        $replies = new replies($this->cm, $this->annotationid);
+        $first = $replies->add('First.');
+        $this->become('student');
+        (new replies($this->cm, $this->annotationid))->add('Answer to first.', $first);
+        $this->setUser(\core_user::get_user($this->author_of($first)));
+
+        $replies->delete($first);
+
+        [$placeholder, $answer] = $replies->list();
+        $this->assertTrue($placeholder->isdeleted);
+        $this->assertSame('', $placeholder->author);
+        $this->assertSame('', $placeholder->commenthtml);
+        $this->assertStringContainsString('Answer to first.', $answer->commenthtml);
+        $this->assertSame(2, $answer->depth);
+    }
+
+    public function test_placeholders_disappear_once_nothing_is_left_beneath_them(): void {
+        global $DB;
+        $annotationauthor = \core_user::get_user($DB->get_field(annotations::TABLE, 'userid', ['id' => $this->annotationid]));
+        $carl = $this->become('student');
+        $first = (new replies($this->cm, $this->annotationid))->add('First.');
+        $dee = $this->become('student');
+        $answer = (new replies($this->cm, $this->annotationid))->add('Answer.', $first);
+
+        $this->setUser($annotationauthor);
+        $documentid = $DB->get_field(annotations::TABLE, 'documentid', ['id' => $this->annotationid]);
+        (new annotations($this->cm, $documentid))->delete($this->annotationid);
+        $this->setUser($carl);
+        (new replies($this->cm, $this->annotationid))->delete($first);
+        $this->assertTrue($DB->record_exists(annotations::TABLE, ['id' => $this->annotationid]));
+
+        $this->setUser($dee);
+        (new replies($this->cm, $this->annotationid))->delete($answer);
+
+        $this->assertFalse($DB->record_exists(replies::TABLE, ['annotationid' => $this->annotationid]));
+        $this->assertFalse($DB->record_exists(annotations::TABLE, ['id' => $this->annotationid]));
+    }
+
+    public function test_a_teacher_can_delete_a_students_reply_but_another_student_cannot(): void {
+        $this->become('student');
+        $id = (new replies($this->cm, $this->annotationid))->add('Mine.');
+
+        $this->become('student');
+        try {
+            (new replies($this->cm, $this->annotationid))->delete($id);
+            $this->fail('A student deleted another student\'s Reply.');
+        } catch (\required_capability_exception $e) {
+            $this->assertCount(1, (new replies($this->cm, $this->annotationid))->list());
+        }
+
+        $this->become('teacher');
+        (new replies($this->cm, $this->annotationid))->delete($id);
+        $this->assertSame([], (new replies($this->cm, $this->annotationid))->list());
+    }
+
+    public function test_no_one_can_reply_to_a_deleted_post(): void {
+        $this->become('student');
+        $first = (new replies($this->cm, $this->annotationid))->add('First.');
+        $this->become('student');
+        (new replies($this->cm, $this->annotationid))->add('Answer.', $first);
+        $this->setUser(\core_user::get_user($this->author_of($first)));
+        (new replies($this->cm, $this->annotationid))->delete($first);
+
+        $this->expectException(\invalid_parameter_exception::class);
+        (new replies($this->cm, $this->annotationid))->add('To the deleted one.', $first);
+    }
+
+    /**
+     * The author of a Reply.
+     *
+     * @param int $id The Reply's id.
+     * @return int The author's user id.
+     */
+    private function author_of(int $id): int {
+        global $DB;
+        return (int) $DB->get_field(replies::TABLE, 'userid', ['id' => $id]);
+    }
 }

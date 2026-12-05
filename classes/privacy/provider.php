@@ -193,45 +193,30 @@ class provider implements
             $replywhere .= " AND r.userid $insql";
             $params += $inparams;
         }
-
-        // Until deleted posts can leave a placeholder, a deleted post takes the Replies beneath it with it.
         $annotationids = $DB->get_fieldset_sql("SELECT a.id " . self::FROM . " WHERE $annotationwhere", $params);
-        $replyids = $DB->get_fieldset_sql("SELECT r.id " . self::FROM_REPLIES . " WHERE $replywhere", $params);
-        if ($annotationids) {
-            $replyids = array_merge($replyids, $DB->get_fieldset_select(
-                'annotatepdfseminars_reply',
-                'id',
-                'annotationid ' . $DB->get_in_or_equal($annotationids)[0],
-                $DB->get_in_or_equal($annotationids)[1]
-            ));
-        }
-        $replyids = self::with_replies_beneath($replyids);
-        if ($replyids) {
-            $DB->delete_records_list('annotatepdfseminars_reply', 'id', $replyids);
-        }
-        if ($annotationids) {
-            $DB->delete_records_list('annotatepdfseminars_annot', 'id', $annotationids);
-        }
-    }
+        $replyids = $DB->get_fieldset_sql("SELECT r.id " . self::FROM_REPLIES . " WHERE $replywhere ORDER BY r.id DESC", $params);
 
-    /**
-     * Add to some Replies all the Replies beneath them in their threads.
-     *
-     * @param int[] $replyids The Replies.
-     * @return int[] Those Replies and every Reply beneath them.
-     */
-    private static function with_replies_beneath(array $replyids): array {
-        global $DB;
-
-        $all = array_map('intval', $replyids);
-        $level = $all;
-        while ($level) {
-            [$insql, $params] = $DB->get_in_or_equal($level);
-            $level = array_map('intval', $DB->get_fieldset_select('annotatepdfseminars_reply', 'id', "parentid $insql", $params));
-            $level = array_diff($level, $all);
-            $all = array_merge($all, $level);
+        if ($userids === null) {
+            // Everyone's: the whole discussion goes.
+            if ($replyids) {
+                $DB->delete_records_list('annotatepdfseminars_reply', 'id', $replyids);
+            }
+            if ($annotationids) {
+                $DB->delete_records_list('annotatepdfseminars_annot', 'id', $annotationids);
+            }
+            return;
         }
-        return array_values(array_unique($all));
+
+        // Particular people's: their posts go, leaving placeholders where others' Replies hang beneath them.
+        // Newest Replies first, so a Reply's own Replies are dealt with before it.
+        foreach ($replyids as $replyid) {
+            \mod_annotatepdfseminars\replies::delete_or_keep_as_placeholder((int) $replyid);
+        }
+        foreach ($annotationids as $annotationid) {
+            if ($DB->record_exists('annotatepdfseminars_annot', ['id' => $annotationid])) {
+                \mod_annotatepdfseminars\annotations::delete_or_keep_as_placeholder((int) $annotationid);
+            }
+        }
     }
 
     /**

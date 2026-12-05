@@ -90,8 +90,9 @@ class restore_annotatepdfseminars_activity_structure_step extends restore_activi
         $data = (object) $data;
         $oldid = $data->id;
         $data->documentid = $this->get_new_parentid('annotatepdfseminars_document');
-        $data->userid = $this->get_mappingid('user', $data->userid);
-        if (!$data->userid) {
+        // A placeholder has no author; anything else is restored only with its author.
+        $data->userid = empty($data->deleted) ? $this->get_mappingid('user', $data->userid) : 0;
+        if (empty($data->deleted) && !$data->userid) {
             return;
         }
         $newid = $DB->insert_record('annotatepdfseminars_annot', $data);
@@ -109,8 +110,8 @@ class restore_annotatepdfseminars_activity_structure_step extends restore_activi
         $data = (object) $data;
         $oldid = $data->id;
         $data->annotationid = $this->get_new_parentid('annotatepdfseminars_annot');
-        $data->userid = $this->get_mappingid('user', $data->userid);
-        if (!$data->annotationid || !$data->userid) {
+        $data->userid = empty($data->deleted) ? $this->get_mappingid('user', $data->userid) : 0;
+        if (!$data->annotationid || (empty($data->deleted) && !$data->userid)) {
             return;
         }
         if ($data->parentid) {

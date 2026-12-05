@@ -52,6 +52,28 @@ class annotations {
     }
 
     /**
+     * Work with the Annotations on the Document that holds a given Annotation.
+     *
+     * @param \cm_info $cm The Activity's course module.
+     * @param int $annotationid The Annotation's id.
+     * @return self
+     * @throws \dml_missing_record_exception If the Activity has no such Annotation.
+     */
+    public static function containing(\cm_info $cm, int $annotationid): self {
+        global $DB;
+
+        $documentid = $DB->get_field_sql(
+            "SELECT a.documentid
+               FROM {" . self::TABLE . "} a
+               JOIN {annotatepdfseminars_document} d ON d.id = a.documentid
+              WHERE a.id = :id AND d.activityid = :activityid",
+            ['id' => $annotationid, 'activityid' => $cm->instance],
+            MUST_EXIST
+        );
+        return new self($cm, (int) $documentid);
+    }
+
+    /**
      * Add the current user's Highlight of a passage, with their comment.
      *
      * @param int $page The page number, from 1.
@@ -124,9 +146,99 @@ class annotations {
     }
 
     /**
+     * Change the comment on one of the current user's Annotations.
+     *
+     * @param int $id The Annotation's id.
+     * @param string $comment The new comment, as plain text.
+     * @throws \dml_missing_record_exception If the Document has no such Annotation.
+     */
+    public function edit(int $id, string $comment): void {
+        global $DB, $USER;
+
+        require_capability('mod/annotatepdfseminars:annotate', $this->cm->context);
+        $record = $DB->get_record(self::TABLE, ['id' => $id, 'documentid' => $this->document->id, 'deleted' => 0],
+            '*', MUST_EXIST);
+        if ($record->userid != $USER->id) {
+            throw new \moodle_exception('notyours', 'annotatepdfseminars');
+        }
+        $comment = trim($comment);
+        if ($comment === '') {
+            throw new \moodle_exception('commentrequired', 'annotatepdfseminars');
+        }
+        $now = time();
+        $DB->update_record(self::TABLE, (object) [
+            'id' => $record->id,
+            'comment' => $comment,
+            'timeedited' => $now,
+            'timemodified' => $now,
+        ]);
+        $this->log(event\annotation_updated::class, $id);
+    }
+
+    /**
+     * Delete one of the Document's Annotations: the current user's own, or anyone's with permission.
+     *
+     * An Annotation with Replies is kept as a placeholder, without its author or content, so its thread survives.
+     *
+     * @param int $id The Annotation's id.
+     * @throws \dml_missing_record_exception If the Document has no such Annotation.
+     */
+    public function delete(int $id): void {
+        global $DB, $USER;
+
+        $record = $DB->get_record(self::TABLE, ['id' => $id, 'documentid' => $this->document->id, 'deleted' => 0],
+            '*', MUST_EXIST);
+        if ($record->userid != $USER->id) {
+            require_capability('mod/annotatepdfseminars:deleteany', $this->cm->context);
+        } else {
+            require_capability('mod/annotatepdfseminars:annotate', $this->cm->context);
+        }
+        self::delete_or_keep_as_placeholder($id);
+        $this->log(event\annotation_deleted::class, $id);
+    }
+
+    /**
+     * Log an event about one of the Document's Annotations.
+     *
+     * @param string $eventclass The event's class.
+     * @param int $id The Annotation's id.
+     */
+    private function log(string $eventclass, int $id): void {
+        $eventclass::create([
+            'objectid' => $id,
+            'context' => $this->cm->context,
+            'other' => ['documentid' => (int) $this->document->id],
+        ])->trigger();
+    }
+
+    /**
+     * Remove an Annotation, or blank it into a placeholder if it has Replies.
+     *
+     * @param int $id The Annotation's id.
+     */
+    public static function delete_or_keep_as_placeholder(int $id): void {
+        global $DB;
+
+        if ($DB->record_exists(replies::TABLE, ['annotationid' => $id])) {
+            $DB->update_record(self::TABLE, (object) [
+                'id' => $id,
+                'userid' => 0,
+                'quote' => null,
+                'comment' => '',
+                'deleted' => 1,
+                'timeedited' => 0,
+                'timemodified' => time(),
+            ]);
+        } else {
+            $DB->delete_records(self::TABLE, ['id' => $id]);
+        }
+    }
+
+    /**
      * List the Document's Annotations as the current user sees them.
      *
-     * @return \stdClass[] In reading order, each with id, kind, page, rects, quote, author, isown, isteacher and commenthtml.
+     * @return \stdClass[] In reading order, each with id, kind, page, rects, quote, author, isown, isteacher, isedited,
+     *     isdeleted and commenthtml. A deleted Annotation kept for its Replies has no quote, author or comment.
      */
     public function list(): array {
         global $DB, $USER;
@@ -135,7 +247,7 @@ class annotations {
         $records = $DB->get_records_sql(
             "SELECT a.*{$userfields->selects}
                FROM {" . self::TABLE . "} a
-               JOIN {user} u ON u.id = a.userid
+          LEFT JOIN {user} u ON u.id = a.userid
               WHERE a.documentid = :documentid
            ORDER BY a.id",
             ['documentid' => $this->document->id] + $userfields->params
@@ -148,11 +260,13 @@ class annotations {
             'kind' => $record->kind,
             'page' => (int) $record->page,
             'rects' => json_decode($record->rects, true),
-            'quote' => $record->quote,
-            'author' => fullname($record),
-            'isown' => $record->userid == $USER->id,
-            'isteacher' => isset($teachers[$record->userid]),
-            'commenthtml' => self::comment_html($record->comment, $this->cm->context),
+            'quote' => $record->deleted ? null : $record->quote,
+            'author' => $record->deleted ? '' : fullname($record),
+            'isown' => !$record->deleted && $record->userid == $USER->id,
+            'isteacher' => !$record->deleted && isset($teachers[$record->userid]),
+            'isedited' => !$record->deleted && $record->timeedited > 0,
+            'isdeleted' => (bool) $record->deleted,
+            'commenthtml' => $record->deleted ? '' : self::comment_html($record->comment, $this->cm->context),
         ], $records));
 
         // Reading order: by page, then from the top of the mark, then from its left.

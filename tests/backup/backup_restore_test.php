@@ -220,4 +220,34 @@ final class backup_restore_test extends \advanced_testcase {
         $instances = get_fast_modinfo($targetcourseid)->get_instances_of('annotatepdfseminars');
         return (int) end($instances)->id;
     }
+
+    public function test_placeholders_and_edits_survive_backup_and_restore(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$cmid, $student] = $this->annotated_activity();
+        $cm = get_fast_modinfo(get_course($DB->get_field('course_modules', 'course', ['id' => $cmid])))->get_cm($cmid);
+        $annotation = $DB->get_record_sql('SELECT a.* FROM {annotatepdfseminars_annot} a
+            JOIN {annotatepdfseminars_document} d ON d.id = a.documentid WHERE d.activityid = ?', [$cm->instance]);
+        $this->setUser($student);
+        $replies = new \mod_annotatepdfseminars\replies($cm, $annotation->id);
+        [$first, $second] = $replies->list();
+        $replies->edit($second->id, 'Which title, exactly?');
+        (new \mod_annotatepdfseminars\annotations($cm, $annotation->documentid))->delete($annotation->id);
+        $replies->delete($first->id);
+        $this->setAdminUser();
+
+        $target = $this->getDataGenerator()->create_course();
+        $restoredcmid = $this->backup_and_restore($cmid, $target->id, true);
+        $restoredcm = get_fast_modinfo($target)->get_cm($restoredcmid);
+
+        $document = (new \mod_annotatepdfseminars\documents($restoredcm))->list()[0];
+        $listed = (new \mod_annotatepdfseminars\annotations($restoredcm, $document->id))->list();
+        $this->assertCount(1, $listed);
+        $this->assertTrue($listed[0]->isdeleted);
+        $thread = (new \mod_annotatepdfseminars\replies($restoredcm, $listed[0]->id))->list();
+        $this->assertSame([true, false], array_column($thread, 'isdeleted'));
+        $this->assertTrue($thread[1]->isedited);
+        $this->assertStringContainsString('Which title, exactly?', $thread[1]->commenthtml);
+    }
 }

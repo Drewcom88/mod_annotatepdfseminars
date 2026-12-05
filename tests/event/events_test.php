@@ -26,6 +26,10 @@ use mod_annotatepdfseminars\annotations;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \mod_annotatepdfseminars\event\annotation_created
  * @covers     \mod_annotatepdfseminars\event\reply_created
+ * @covers     \mod_annotatepdfseminars\event\annotation_updated
+ * @covers     \mod_annotatepdfseminars\event\annotation_deleted
+ * @covers     \mod_annotatepdfseminars\event\reply_updated
+ * @covers     \mod_annotatepdfseminars\event\reply_deleted
  */
 final class events_test extends \advanced_testcase {
     public function test_adding_an_annotation_logs_annotation_created(): void {
@@ -90,5 +94,41 @@ final class events_test extends \advanced_testcase {
         $this->assertEquals($annotationid, $event->other['annotationid']);
         $this->assertEquals($document->id, $event->other['documentid']);
         $this->assertNotEmpty($event->get_description());
+    }
+
+    public function test_editing_and_deleting_log_events(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $activity = $generator->create_module('annotatepdfseminars', ['course' => $course->id]);
+        $cm = get_fast_modinfo($course)->get_cm($activity->cmid);
+        $document = $generator->get_plugin_generator('mod_annotatepdfseminars')->create_document(['cmid' => $cm->id]);
+        $this->setUser($generator->create_and_enrol($course, 'student'));
+        $annotations = new \mod_annotatepdfseminars\annotations($cm, $document->id);
+        $annotationid = $annotations->add_area(1, ['x' => 0.1, 'y' => 0.1, 'width' => 0.2, 'height' => 0.2], 'Mine.');
+        $replies = new \mod_annotatepdfseminars\replies($cm, $annotationid);
+        $replyid = $replies->add('My reply.');
+
+        $sink = $this->redirectEvents();
+        $annotations->edit($annotationid, 'Edited.');
+        $replies->edit($replyid, 'Edited reply.');
+        $replies->delete($replyid);
+        $annotations->delete($annotationid);
+        $events = $sink->get_events();
+        $sink->close();
+
+        $this->assertSame(
+            [annotation_updated::class, reply_updated::class, reply_deleted::class, annotation_deleted::class],
+            array_map('get_class', $events)
+        );
+        $this->assertEquals([$annotationid, $replyid, $replyid, $annotationid], array_column(
+            array_map(fn($event) => $event->get_data(), $events),
+            'objectid'
+        ));
+        foreach ($events as $event) {
+            $this->assertEquals($cm->context, $event->get_context());
+            $this->assertEquals($document->id, $event->other['documentid']);
+            $this->assertNotEmpty($event->get_description());
+        }
     }
 }

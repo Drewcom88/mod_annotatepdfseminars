@@ -242,4 +242,100 @@ final class annotations_test extends \advanced_testcase {
 
         $this->assertSame(['Page one, top', 'Page one, lower left', 'Page one, lower right', 'Page two, top'], $comments);
     }
+
+    public function test_an_author_edits_their_comment_and_it_is_marked_as_edited(): void {
+        $this->become('student');
+        $annotations = new annotations($this->cm, $this->document->id);
+        $id = $annotations->add_highlight(1, self::RECTS, 'Week three', 'First thoughts.');
+        $this->assertFalse($annotations->list()[0]->isedited);
+
+        $annotations->edit($id, 'Second thoughts.');
+
+        $listed = $annotations->list()[0];
+        $this->assertStringContainsString('Second thoughts.', $listed->commenthtml);
+        $this->assertTrue($listed->isedited);
+    }
+
+    public function test_only_the_author_can_edit_even_teachers_cannot(): void {
+        $this->become('student');
+        $id = (new annotations($this->cm, $this->document->id))->add_highlight(1, self::RECTS, 'Week three', 'Mine.');
+
+        foreach (['student', 'editingteacher'] as $role) {
+            $this->become($role);
+            try {
+                (new annotations($this->cm, $this->document->id))->edit($id, 'Not yours.');
+                $this->fail("Someone with the {$role} role edited another person's Annotation.");
+            } catch (\moodle_exception $e) {
+                $this->assertSame('notyours', $e->errorcode);
+            }
+        }
+        $this->assertStringContainsString('Mine.', (new annotations($this->cm, $this->document->id))->list()[0]->commenthtml);
+    }
+
+    public function test_an_edited_comment_is_still_required(): void {
+        $this->become('student');
+        $annotations = new annotations($this->cm, $this->document->id);
+        $id = $annotations->add_highlight(1, self::RECTS, 'Week three', 'Mine.');
+
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('commentrequired', 'annotatepdfseminars'));
+        $annotations->edit($id, '   ');
+    }
+
+    public function test_deleting_an_annotation_without_replies_removes_it(): void {
+        $this->become('student');
+        $annotations = new annotations($this->cm, $this->document->id);
+        $id = $annotations->add_highlight(1, self::RECTS, 'Week three', 'Mine.');
+
+        $annotations->delete($id);
+
+        $this->assertSame([], $annotations->list());
+    }
+
+    public function test_deleting_an_annotation_with_replies_leaves_a_placeholder_and_keeps_the_replies(): void {
+        $this->become('student');
+        $annotations = new annotations($this->cm, $this->document->id);
+        $id = $annotations->add_highlight(1, self::RECTS, 'Week three', 'Mine.');
+        $this->become('student');
+        (new replies($this->cm, $id))->add('A reply that should survive.');
+        $this->setUser(\core_user::get_user($this->get_author_of($id)));
+
+        $annotations->delete($id);
+
+        $listed = $annotations->list();
+        $this->assertCount(1, $listed);
+        $this->assertTrue($listed[0]->isdeleted);
+        $this->assertSame('', $listed[0]->author);
+        $this->assertSame('', $listed[0]->commenthtml);
+        $this->assertNull($listed[0]->quote);
+        $this->assertCount(1, (new replies($this->cm, $id))->list());
+    }
+
+    public function test_a_teacher_can_delete_a_students_annotation_but_another_student_cannot(): void {
+        $this->become('student');
+        $id = (new annotations($this->cm, $this->document->id))->add_highlight(1, self::RECTS, 'Week three', 'Mine.');
+
+        $this->become('student');
+        try {
+            (new annotations($this->cm, $this->document->id))->delete($id);
+            $this->fail('A student deleted another student\'s Annotation.');
+        } catch (\required_capability_exception $e) {
+            $this->assertCount(1, (new annotations($this->cm, $this->document->id))->list());
+        }
+
+        $this->become('teacher');
+        (new annotations($this->cm, $this->document->id))->delete($id);
+        $this->assertSame([], (new annotations($this->cm, $this->document->id))->list());
+    }
+
+    /**
+     * The author of an Annotation.
+     *
+     * @param int $id The Annotation's id.
+     * @return int The author's user id.
+     */
+    private function get_author_of(int $id): int {
+        global $DB;
+        return (int) $DB->get_field(annotations::TABLE, 'userid', ['id' => $id]);
+    }
 }
