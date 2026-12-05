@@ -311,7 +311,9 @@ class provider implements
             'reaction' => get_string('reaction:' . $record->reaction, 'annotatepdfseminars'),
             'timecreated' => transform::datetime($record->timecreated),
         ], $records);
-        writer::with_context($context)->export_data([get_string('privacy:reactions', 'annotatepdfseminars')],
-            (object) ['reactions' => $reactions]);
+        writer::with_context($context)->export_data(
+            [get_string('privacy:reactions', 'annotatepdfseminars')],
+            (object) ['reactions' => $reactions]
+        );
     }
 }

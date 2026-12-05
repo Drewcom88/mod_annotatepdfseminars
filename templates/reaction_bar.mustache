@@ -1,0 +1,98 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_annotatepdfseminars/reaction_bar
+
+    The Reaction bar on an Annotation or Reply: the add button and Picker, followed by one Chip per
+    Reaction type that has at least one Reaction. Adapted from Forum Reactions (ADR 0001).
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-action="mod_annotatepdfseminars-toggle-picker" on the add button
+    * data-region="mod_annotatepdfseminars-picker" on the Picker
+    * data-action="mod_annotatepdfseminars-react" and data-reaction on each Picker option and Chip
+
+    Context variables required for this template:
+    * posttype - annotation or reply
+    * postid - The Annotation's or Reply's id
+    * canreact - Whether the viewer may add or remove Reactions
+    * picker - Every Reaction type, in display order: type, label, imageurl, reacted, first
+    * chips - Reaction types with Reactions, in display order: type, label, imageurl, count, countlabel, chiplabel
+      (the Chip's accessible name), reacted,
+      description (who reacted, shown as a tooltip on hover and focus)
+
+    Example context (json):
+    {
+        "posttype": "annotation",
+        "postid": 42,
+        "canreact": true,
+        "picker": [
+            {"type": "thumbsup", "label": "Thumbs up", "imageurl": "https://example.com/thumbsup.svg",
+             "reacted": true, "first": true},
+            {"type": "heart", "label": "Heart", "imageurl": "https://example.com/heart.svg", "reacted": false}
+        ],
+        "chips": [
+            {"type": "thumbsup", "label": "Thumbs up", "imageurl": "https://example.com/thumbsup.svg",
+             "count": 12, "countlabel": "9+", "chiplabel": "Thumbs up: 12", "reacted": true,
+             "description": "Thumbs up (12): You, Alice Smith and 10 others"}
+        ]
+    }
+}}
+<div class="mod_annotatepdfseminars-reactionbar" role="group" data-region="reactionbar"
+        data-posttype="{{posttype}}" data-postid="{{postid}}"
+        aria-label="{{#str}} reactions, mod_annotatepdfseminars {{/str}}">
+    {{#canreact}}
+        <div class="mod_annotatepdfseminars-add">
+            <button type="button" class="mod_annotatepdfseminars-addbtn"
+                    data-action="mod_annotatepdfseminars-toggle-picker"
+                    aria-expanded="false"
+                    aria-controls="mod_annotatepdfseminars-picker-{{posttype}}-{{postid}}"
+                    title="{{#str}} addreaction, mod_annotatepdfseminars {{/str}}"
+                    aria-label="{{#str}} addreaction, mod_annotatepdfseminars {{/str}}">
+                <span aria-hidden="true">+</span>
+            </button>
+            <div class="mod_annotatepdfseminars-picker" id="mod_annotatepdfseminars-picker-{{posttype}}-{{postid}}"
+                    data-region="mod_annotatepdfseminars-picker" role="toolbar"
+                    aria-label="{{#str}} addreaction, mod_annotatepdfseminars {{/str}}" hidden>
+                {{#picker}}
+                    <button type="button" class="mod_annotatepdfseminars-pick"
+                            data-action="mod_annotatepdfseminars-react" data-reaction="{{type}}"
+                            tabindex="{{#first}}0{{/first}}{{^first}}-1{{/first}}"
+                            aria-pressed="{{#reacted}}true{{/reacted}}{{^reacted}}false{{/reacted}}"
+                            title="{{label}}" aria-label="{{label}}">
+                        <img src="{{imageurl}}" alt="" class="mod_annotatepdfseminars-emoji">
+                    </button>
+                {{/picker}}
+            </div>
+        </div>
+    {{/canreact}}
+    {{#chips}}
+        <button type="button" class="mod_annotatepdfseminars-chip{{#reacted}} mod_annotatepdfseminars-chip-reacted{{/reacted}}"
+                data-action="mod_annotatepdfseminars-react" data-reaction="{{type}}"
+                aria-pressed="{{#reacted}}true{{/reacted}}{{^reacted}}false{{/reacted}}"
+                {{^canreact}}aria-disabled="true"{{/canreact}}
+                aria-describedby="mod_annotatepdfseminars-tooltip-{{posttype}}-{{postid}}-{{type}}"
+                aria-label="{{chiplabel}}">
+            <img src="{{imageurl}}" alt="" class="mod_annotatepdfseminars-emoji">
+            <span class="mod_annotatepdfseminars-count" aria-hidden="true">{{countlabel}}</span>
+            <span class="mod_annotatepdfseminars-tooltip" id="mod_annotatepdfseminars-tooltip-{{posttype}}-{{postid}}-{{type}}"
+                    role="tooltip">{{description}}</span>
+        </button>
+    {{/chips}}
+</div>

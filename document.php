@@ -61,6 +61,7 @@ if (!$pdfurl) {
         (int) $document->id,
         $pdfurl->out(false),
         (new moodle_url('/mod/annotatepdfseminars/thirdparty/pdfjs/pdf.worker.min.js'))->out(false),
+        array_map(fn($type) => $type->value, \mod_annotatepdfseminars\reaction_type::cases()),
     ]);
 }
 echo $OUTPUT->footer();

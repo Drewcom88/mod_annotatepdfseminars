@@ -234,13 +234,17 @@ final class annotations_external_test extends \advanced_testcase {
         $annotation = $this->add($this->activity->cmid, $this->document->id);
         $reply = add_reply::execute($this->activity->cmid, $annotation['id'], 'A reply', 0);
 
-        $result = external_api::clean_returnvalue(toggle_reaction::execute_returns(),
-            toggle_reaction::execute($this->activity->cmid, 'reply', $reply['id'], 'heart'));
+        $result = external_api::clean_returnvalue(
+            toggle_reaction::execute_returns(),
+            toggle_reaction::execute($this->activity->cmid, 'reply', $reply['id'], 'heart')
+        );
         $this->assertTrue($result['added']);
         $this->assertSame(['heart'], array_column($result['chips'], 'type'));
 
-        $listed = external_api::clean_returnvalue(get_annotations::execute_returns(),
-            get_annotations::execute($this->activity->cmid, $this->document->id))['annotations'];
+        $listed = external_api::clean_returnvalue(
+            get_annotations::execute_returns(),
+            get_annotations::execute($this->activity->cmid, $this->document->id)
+        )['annotations'];
         $this->assertSame([], $listed[0]['reactions']);
         $this->assertSame('heart', $listed[0]['replies'][0]['reactions'][0]['type']);
         $this->assertTrue($listed[0]['replies'][0]['reactions'][0]['reacted']);

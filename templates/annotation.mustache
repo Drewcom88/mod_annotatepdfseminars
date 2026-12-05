@@ -69,6 +69,7 @@
             <button type="button" class="btn btn-link btn-sm p-0 text-danger" data-action="delete" data-type="annotation" data-id="{{id}}">{{#str}} delete {{/str}}</button>
             {{/candelete}}
         </div>
+        {{#bar}}{{> mod_annotatepdfseminars/reaction_bar }}{{/bar}}
         {{/isdeleted}}
     </div>
     {{#hasreplies}}
@@ -99,6 +100,7 @@
                     <button type="button" class="btn btn-link btn-sm p-0 text-danger" data-action="delete" data-type="reply" data-id="{{id}}">{{#str}} delete {{/str}}</button>
                     {{/candelete}}
                 </div>
+                {{#bar}}{{> mod_annotatepdfseminars/reaction_bar }}{{/bar}}
                 {{/isdeleted}}
             </div>
         </li>

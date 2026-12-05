@@ -41,6 +41,12 @@ class behat_mod_annotatepdfseminars_generator extends behat_generator_base {
                 'required' => ['document', 'user', 'comment'],
                 'switchids' => ['document' => 'documentid', 'user' => 'userid'],
             ],
+            'reactions' => [
+                'singular' => 'reaction',
+                'datagenerator' => 'reaction',
+                'required' => ['annotation', 'user', 'reaction'],
+                'switchids' => ['annotation' => 'annotationid', 'user' => 'userid'],
+            ],
             'replies' => [
                 'singular' => 'reply',
                 'datagenerator' => 'reply',

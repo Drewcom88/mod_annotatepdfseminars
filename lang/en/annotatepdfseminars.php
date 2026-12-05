@@ -25,6 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['adddocument'] = 'Add a Document';
+$string['addreaction'] = 'Add reaction';
 $string['annotate'] = 'Annotate';
 $string['annotatepdfseminars:addinstance'] = 'Add a new Seminar reading';
 $string['annotatepdfseminars:annotate'] = 'Write annotations';
@@ -40,6 +41,7 @@ $string['areadrafthelp'] = 'Area to mark. Use the arrow keys to move it, Shift a
 $string['areadraftposition'] = 'Left {$a->left}%, top {$a->top}%, width {$a->width}%, height {$a->height}%.';
 $string['areaonpage'] = 'Area on page {$a}';
 $string['backto'] = 'Back to {$a}';
+$string['chiplabel'] = '{$a->reaction}: {$a->count}';
 $string['closed'] = 'This Seminar reading closed on {$a}. Annotations can still be read but no longer added or changed.';
 $string['closeson'] = 'Annotations close on {$a}.';
 $string['comment'] = 'Comment';
@@ -114,6 +116,9 @@ $string['reaction:thumbsdown'] = 'Thumbs down';
 $string['reaction:thumbsup'] = 'Thumbs up';
 $string['reaction:tick'] = 'Tick';
 $string['reaction:womanstudent'] = 'Woman student';
+$string['reactionadded'] = '{$a->reaction} reaction added. {$a->count} in total.';
+$string['reactionremoved'] = '{$a->reaction} reaction removed. {$a->count} in total.';
+$string['reactions'] = 'Reactions';
 $string['reply'] = 'Reply';
 $string['replydeleted'] = 'This reply was deleted.';
 $string['replyingto'] = 'replying to {$a}';

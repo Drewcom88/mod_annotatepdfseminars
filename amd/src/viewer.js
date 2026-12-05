@@ -30,6 +30,7 @@ import {
     addAnnotation, addReply, deleteAnnotation, deleteReply, editAnnotation, editReply, getAnnotations,
 } from 'mod_annotatepdfseminars/repository';
 import AreaDrawer from 'mod_annotatepdfseminars/areadrawer';
+import {attach as attachReactions, barContext, describeTypes} from 'mod_annotatepdfseminars/reactionbar';
 
 /** The module name PDF.js's UMD build defines itself under; its path is configured by document.php. */
 const PDFJS_MODULE = 'pdfjs-dist/build/pdf';
@@ -98,8 +99,9 @@ const track = (work) => {
  * @param {number} documentid The Document's id.
  * @param {string} pdfUrl The Document's PDF.
  * @param {string} workerUrl PDF.js's worker script.
+ * @param {string[]} reactionTypes The Reaction types' keys, in display order.
  */
-export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
+export const init = async(cmid, documentid, pdfUrl, workerUrl, reactionTypes) => {
     const root = document.querySelector('[data-region="viewer"]');
     const page = root.querySelector('[data-region="page"]');
     const canvas = root.querySelector('[data-region="canvas"]');
@@ -125,6 +127,7 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
     let drawer = null;
     let selectedId = null;
     let listVersion = 0;
+    let types = [];
 
     const drawMarks = () => {
         marks.replaceChildren(...annotations.filter(a => a.page === current && !a.isdeleted).flatMap(a => a.rects.map(rect => {
@@ -161,11 +164,19 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
             const replies = a.replies.map(r => ({
                 ...r,
                 ...permissions(r),
+                bar: r.isdeleted ? null : barContext(types, 'reply', r.id, r.reactions, canannotate),
                 annotationid: a.id,
                 indent: Math.min(r.depth, 3),
                 replyto: r.depth > 1 ? authors.get(r.parentid) : '',
             }));
-            return {...a, ...permissions(a), isarea: a.kind === 'area', replies, hasreplies: replies.length > 0};
+            return {
+                ...a,
+                ...permissions(a),
+                bar: a.isdeleted ? null : barContext(types, 'annotation', a.id, a.reactions, canannotate),
+                isarea: a.kind === 'area',
+                replies,
+                hasreplies: replies.length > 0,
+            };
         });
         const groups = [];
         for (const entry of entries) {
@@ -482,7 +493,16 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
     });
 
     const loading = new Pending('mod_annotatepdfseminars/viewer:load');
+    attachReactions(list, cmid, types, root.querySelector('[data-region="reactionannouncer"]'), (posttype, postid, chips) => {
+        const post = posttype === 'annotation'
+            ? annotations.find(a => a.id === postid)
+            : annotations.flatMap(a => a.replies).find(r => r.id === postid);
+        if (post) {
+            post.reactions = chips;
+        }
+    });
     try {
+        types.push(...await describeTypes(reactionTypes));
         pdfjs = await loadPdfjs();
         pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
         // Never let a PDF's fonts compile code (CVE-2024-4367).

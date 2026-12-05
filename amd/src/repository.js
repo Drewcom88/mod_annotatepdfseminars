@@ -124,3 +124,17 @@ export const deleteReply = (cmid, replyid) => fetchMany([{
     methodname: 'mod_annotatepdfseminars_delete_reply',
     args: {cmid, replyid},
 }])[0];
+
+/**
+ * Add the current user's Reaction to a post, or remove it if they already hold it.
+ *
+ * @param {number} cmid The Activity's course module id.
+ * @param {string} posttype annotation or reply.
+ * @param {number} postid The post's id.
+ * @param {string} reaction The Reaction type's key.
+ * @returns {Promise<object>} Whether it was added, and the post's Chips.
+ */
+export const toggleReaction = (cmid, posttype, postid, reaction) => fetchMany([{
+    methodname: 'mod_annotatepdfseminars_toggle_reaction',
+    args: {cmid, posttype, postid, reaction},
+}])[0];

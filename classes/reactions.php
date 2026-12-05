@@ -14,7 +14,6 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-
 namespace mod_annotatepdfseminars;
 
 /**
@@ -122,8 +121,13 @@ class reactions {
             return $chips;
         }
         [$insql, $params] = $DB->get_in_or_equal($postids, SQL_PARAMS_NAMED);
-        $rows = $DB->get_records_select(self::TABLE, "posttype = :posttype AND postid $insql",
-            $params + ['posttype' => $posttype], 'timecreated, id', 'id, postid, reaction, userid');
+        $rows = $DB->get_records_select(
+            self::TABLE,
+            "posttype = :posttype AND postid $insql",
+            $params + ['posttype' => $posttype],
+            'timecreated, id',
+            'id, postid, reaction, userid'
+        );
 
         // Post id => Reaction type => Reactors, earliest first.
         $reactors = [];
@@ -174,7 +178,9 @@ class reactions {
         }
         $fields = 'id, ' . implode(', ', \core_user\fields::get_name_fields());
         $users = $DB->get_records_list('user', 'id', $ids, '', $fields);
-        return array_map(fn(\stdClass $user) => fullname($user, has_capability('moodle/site:viewfullnames', $this->cm->context)),
-            $users);
+        return array_map(
+            fn(\stdClass $user) => fullname($user, has_capability('moodle/site:viewfullnames', $this->cm->context)),
+            $users
+        );
     }
 }

@@ -76,10 +76,16 @@ class backup_annotatepdfseminars_activity_structure_step extends backup_activity
             $reply->set_source_table('annotatepdfseminars_reply', ['annotationid' => backup::VAR_PARENTID], 'id');
         }
         if ($this->get_setting_value('userinfo')) {
-            $annotationreaction->set_source_table('annotatepdfseminars_react',
-                ['posttype' => backup_helper::is_sqlparam('annotation'), 'postid' => backup::VAR_PARENTID], 'id');
-            $replyreaction->set_source_table('annotatepdfseminars_react',
-                ['posttype' => backup_helper::is_sqlparam('reply'), 'postid' => backup::VAR_PARENTID], 'id');
+            $annotationreaction->set_source_table(
+                'annotatepdfseminars_react',
+                ['posttype' => backup_helper::is_sqlparam('annotation'), 'postid' => backup::VAR_PARENTID],
+                'id'
+            );
+            $replyreaction->set_source_table(
+                'annotatepdfseminars_react',
+                ['posttype' => backup_helper::is_sqlparam('reply'), 'postid' => backup::VAR_PARENTID],
+                'id'
+            );
         }
         $annotation->annotate_ids('user', 'userid');
         $reply->annotate_ids('user', 'userid');

@@ -14,7 +14,6 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-
 namespace mod_annotatepdfseminars\event;
 
 /**
@@ -57,7 +56,8 @@ class reaction_removed extends \core\event\base {
      */
     public function get_description() {
         return "The user with id '{$this->userid}' removed the '{$this->other['reaction']}' reaction from the " .
-            "{$this->other['posttype']} with id '{$this->other['postid']}' in the course module with id '{$this->contextinstanceid}'.";
+            "{$this->other['posttype']} with id '{$this->other['postid']}' " .
+            "in the course module with id '{$this->contextinstanceid}'.";
     }
 
     /**
@@ -66,8 +66,10 @@ class reaction_removed extends \core\event\base {
      * @return \moodle_url
      */
     public function get_url() {
-        return new \moodle_url('/mod/annotatepdfseminars/document.php',
-            ['id' => $this->contextinstanceid, 'documentid' => $this->other['documentid']]);
+        return new \moodle_url(
+            '/mod/annotatepdfseminars/document.php',
+            ['id' => $this->contextinstanceid, 'documentid' => $this->other['documentid']]
+        );
     }
 
     /**

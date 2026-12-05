@@ -119,4 +119,32 @@ class mod_annotatepdfseminars_generator extends testing_module_generator {
             $this->set_user($previoususer);
         }
     }
+
+    /**
+     * Add a Reaction to an Annotation as a given person.
+     *
+     * @param array|stdClass $record Must contain annotationid, userid and reaction (a Reaction type key).
+     * @return bool True, as the Reaction was added.
+     */
+    public function create_reaction($record): bool {
+        global $DB, $USER;
+
+        $record = (array) $record;
+        $activityid = $DB->get_field_sql(
+            'SELECT d.activityid FROM {annotatepdfseminars_annot} a
+               JOIN {annotatepdfseminars_document} d ON d.id = a.documentid WHERE a.id = ?',
+            [$record['annotationid']],
+            MUST_EXIST
+        );
+        [$course, $cm] = get_course_and_cm_from_instance($activityid, 'annotatepdfseminars');
+
+        $previoususer = $USER;
+        $this->set_user(core_user::get_user($record['userid'], '*', MUST_EXIST));
+        try {
+            $reactions = new \mod_annotatepdfseminars\reactions($cm);
+            return $reactions->toggle('annotation', $record['annotationid'], $record['reaction']);
+        } finally {
+            $this->set_user($previoususer);
+        }
+    }
 }

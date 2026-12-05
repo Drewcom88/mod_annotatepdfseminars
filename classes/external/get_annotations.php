@@ -69,8 +69,10 @@ class get_annotations extends external_api {
 
         return ['annotations' => array_map(fn(\stdClass $annotation) => (array) $annotation + [
             'reactions' => $annotationchips[$annotation->id],
-            'replies' => array_map(fn(\stdClass $reply) => (array) $reply + ['reactions' => $replychips[$reply->id]],
-                $threads[$annotation->id]),
+            'replies' => array_map(
+                fn(\stdClass $reply) => (array) $reply + ['reactions' => $replychips[$reply->id]],
+                $threads[$annotation->id]
+            ),
         ], $listed)];
     }
 
