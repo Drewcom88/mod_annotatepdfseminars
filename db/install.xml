@@ -74,5 +74,22 @@
         <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
     </TABLE>
+    <TABLE NAME="annotatepdfseminars_react" COMMENT="One row per Reaction: one person's choice of one Reaction type on one Annotation or Reply.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="posttype" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="annotation or reply."/>
+        <FIELD NAME="postid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The Annotation's or Reply's id."/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="The Reactor."/>
+        <FIELD NAME="reaction" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="The Reaction type."/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="post_user_reaction" UNIQUE="true" FIELDS="posttype, postid, userid, reaction"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

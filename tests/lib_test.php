@@ -73,12 +73,14 @@ final class lib_test extends \advanced_testcase {
             'A comment'
         );
         (new replies($cm, $annotationid))->add('A reply');
+        (new reactions($cm))->toggle(reactions::ANNOTATION, $annotationid, 'heart');
 
         annotatepdfseminars_delete_instance($activity->id);
 
         $this->assertFalse($DB->record_exists('annotatepdfseminars_document', ['activityid' => $activity->id]));
         $this->assertFalse($DB->record_exists('annotatepdfseminars_annot', ['documentid' => $document->id]));
         $this->assertFalse($DB->record_exists('annotatepdfseminars_reply', ['annotationid' => $annotationid]));
+        $this->assertFalse($DB->record_exists('annotatepdfseminars_react', ['postid' => $annotationid]));
     }
 
     public function test_supports(): void {

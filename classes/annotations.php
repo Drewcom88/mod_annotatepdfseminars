@@ -227,6 +227,7 @@ class annotations {
     public static function delete_or_keep_as_placeholder(int $id): void {
         global $DB;
 
+        $DB->delete_records(reactions::TABLE, ['posttype' => reactions::ANNOTATION, 'postid' => $id]);
         if ($DB->record_exists(replies::TABLE, ['annotationid' => $id])) {
             $DB->update_record(self::TABLE, (object) [
                 'id' => $id,

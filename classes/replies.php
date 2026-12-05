@@ -192,6 +192,7 @@ class replies {
         global $DB;
 
         $record = $DB->get_record(self::TABLE, ['id' => $id], '*', MUST_EXIST);
+        $DB->delete_records(reactions::TABLE, ['posttype' => reactions::REPLY, 'postid' => $id]);
         if ($DB->record_exists(self::TABLE, ['parentid' => $id])) {
             $DB->update_record(self::TABLE, (object) ['id' => $id, 'userid' => 0, 'comment' => '', 'deleted' => 1,
                 'timeedited' => 0, 'timemodified' => time()]);
