@@ -87,6 +87,8 @@ final class events_test extends \advanced_testcase {
         $events = $sink->get_events();
         $sink->close();
 
+        // Replying also notifies the Annotation's author, which logs its own event on some databases.
+        $events = array_values(array_filter($events, fn($event) => $event instanceof reply_created));
         $this->assertCount(1, $events);
         $event = reset($events);
         $this->assertInstanceOf(reply_created::class, $event);
