@@ -45,7 +45,7 @@
 <div class="card mb-2{{#isown}} mod_annotatepdfseminars-own{{/isown}}" data-region="annotation" data-id="{{id}}">
     <div class="card-body p-2" data-region="annotationbody">
         {{#isdeleted}}
-        <p class="text-muted fst-italic font-italic small mb-0">{{#str}} annotationdeleted, mod_annotatepdfseminars {{/str}}</p>
+        <p class="text-muted small mb-0 mod_annotatepdfseminars-deletednote">{{#str}} annotationdeleted, mod_annotatepdfseminars {{/str}}</p>
         {{/isdeleted}}
         {{^isdeleted}}
         <div class="mod_annotatepdfseminars-byline small">
@@ -78,7 +78,7 @@
                 data-region="reply" data-id="{{id}}" data-depth="{{depth}}">
             <div class="small" data-region="replybody">
                 {{#isdeleted}}
-                <p class="text-muted fst-italic font-italic mb-0">{{#str}} replydeleted, mod_annotatepdfseminars {{/str}}</p>
+                <p class="text-muted mb-0 mod_annotatepdfseminars-deletednote">{{#str}} replydeleted, mod_annotatepdfseminars {{/str}}</p>
                 {{/isdeleted}}
                 {{^isdeleted}}
                 <div class="mod_annotatepdfseminars-byline">

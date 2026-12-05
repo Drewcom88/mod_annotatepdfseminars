@@ -423,22 +423,21 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl) => {
      *
      * @param {HTMLElement} button The Delete button that was pressed.
      */
-    const confirmDelete = async(button) => {
+    const confirmDelete = (button) => {
         const type = button.dataset.type;
         const id = Number(button.dataset.id);
-        try {
-            await Notification.deleteCancelPromise(
-                getString(type === 'annotation' ? 'deleteannotation' : 'deletereply', 'mod_annotatepdfseminars'),
-                getString(type === 'annotation' ? 'deleteannotationconfirm' : 'deletereplyconfirm', 'mod_annotatepdfseminars'),
-                getString('delete', 'core'),
-            );
-        } catch (cancelled) {
-            return;
-        }
-        await track(async() => {
-            await (type === 'annotation' ? deleteAnnotation : deleteReply)(cmid, id);
-            await refreshAnnotations();
-        });
+        // The deletion is tracked from the moment it is confirmed, so nothing races it; the dialog itself is not.
+        return Notification.deleteCancel(
+            getString(type === 'annotation' ? 'deleteannotation' : 'deletereply', 'mod_annotatepdfseminars'),
+            getString(type === 'annotation' ? 'deleteannotationconfirm' : 'deletereplyconfirm', 'mod_annotatepdfseminars'),
+            getString('delete', 'core'),
+            () => track(async() => {
+                await (type === 'annotation' ? deleteAnnotation : deleteReply)(cmid, id);
+                await refreshAnnotations();
+            }),
+            () => null,
+            {triggerElement: button},
+        );
     };
 
     list.addEventListener('click', e => {
