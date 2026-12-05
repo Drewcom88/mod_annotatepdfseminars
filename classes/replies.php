@@ -109,6 +109,7 @@ class replies {
             'timemodified' => $now,
         ]);
         $this->log(event\reply_created::class, $id);
+        $this->notify_author_of_parent($parentid, $comment);
         return $id;
     }
 
@@ -166,6 +167,62 @@ class replies {
         }
         self::delete_or_keep_as_placeholder($id);
         $this->log(event\reply_deleted::class, $id);
+    }
+
+    /**
+     * Tell the author of the post just replied to, if someone else replied and they can still see the Activity.
+     *
+     * @param int|null $parentid The Reply responded to, or null for the Annotation.
+     * @param string $comment The new Reply's comment.
+     */
+    private function notify_author_of_parent(?int $parentid, string $comment): void {
+        global $DB, $USER;
+
+        $recipientid = $parentid === null
+            ? (int) $this->annotation->userid
+            : (int) $DB->get_field(self::TABLE, 'userid', ['id' => $parentid]);
+        if (
+            !$recipientid || $recipientid == $USER->id
+                || !has_capability('mod/annotatepdfseminars:view', $this->cm->context, $recipientid)
+                || !\core_availability\info_module::is_user_visible($this->cm, $recipientid, false)
+        ) {
+            return;
+        }
+
+        $recipient = \core_user::get_user($recipientid, '*', MUST_EXIST);
+        $document = $DB->get_record('annotatepdfseminars_document', ['id' => $this->annotation->documentid], '*', MUST_EXIST);
+        $url = new \moodle_url('/mod/annotatepdfseminars/document.php', [
+            'id' => $this->cm->id,
+            'documentid' => $document->id,
+            'annotationid' => $this->annotation->id,
+        ]);
+        $a = (object) [
+            'replier' => fullname($USER),
+            'document' => format_string($document->title, true, ['context' => $this->cm->context]),
+            'reply' => $comment,
+            'replyhtml' => annotations::comment_html($comment, $this->cm->context),
+            'url' => $url->out(false),
+        ];
+
+        $message = new \core\message\message();
+        $message->component = 'mod_annotatepdfseminars';
+        $message->name = 'reply';
+        $message->userfrom = $USER;
+        $message->userto = $recipient;
+        $message->subject = get_string(
+            $parentid === null ? 'notifyreplysubjectannotation' : 'notifyreplysubjectreply',
+            'annotatepdfseminars',
+            $a
+        );
+        $message->fullmessage = get_string('notifyreplybody', 'annotatepdfseminars', $a);
+        $message->fullmessageformat = FORMAT_PLAIN;
+        $message->fullmessagehtml = get_string('notifyreplybodyhtml', 'annotatepdfseminars', $a);
+        $message->smallmessage = get_string('notifyreplysmall', 'annotatepdfseminars', $a);
+        $message->notification = 1;
+        $message->contexturl = $url->out(false);
+        $message->contexturlname = $a->document;
+        $message->courseid = $this->cm->course;
+        message_send($message);
     }
 
     /**

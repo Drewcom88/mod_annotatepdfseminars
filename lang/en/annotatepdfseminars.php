@@ -70,6 +70,7 @@ $string['eventreplydeleted'] = 'Reply deleted';
 $string['eventreplyupdated'] = 'Reply edited';
 $string['loading'] = 'Loading…';
 $string['markarea'] = 'Mark an area';
+$string['messageprovider:reply'] = 'Replies to your annotations and replies';
 $string['modulename'] = 'Seminar reading';
 $string['modulename_help'] = 'A Seminar reading lets the teacher share one or more PDF readings for students to annotate before a seminar. Everyone can highlight passages or mark areas of a page, comment on them, reply to each other and react with emoji.';
 $string['modulenameplural'] = 'Seminar readings';
@@ -81,6 +82,15 @@ $string['noactivities'] = 'There are no Seminar readings in this course.';
 $string['noannotations'] = 'No one has annotated this Document yet.';
 $string['nodocuments'] = 'There are no Documents yet.';
 $string['notapdf'] = 'Only PDF files can be added as Documents.';
+$string['notifyreplybody'] = '{$a->replier} wrote:
+
+{$a->reply}
+
+See the discussion: {$a->url}';
+$string['notifyreplybodyhtml'] = '<p>{$a->replier} wrote:</p>{$a->replyhtml}<p><a href="{$a->url}">See the discussion</a></p>';
+$string['notifyreplysmall'] = '{$a->replier} replied: {$a->reply}';
+$string['notifyreplysubjectannotation'] = '{$a->replier} replied to your annotation on {$a->document}';
+$string['notifyreplysubjectreply'] = '{$a->replier} replied to your reply on {$a->document}';
 $string['notyours'] = 'Only its author can edit this.';
 $string['pagenavigation'] = 'Page navigation';
 $string['pagex'] = 'Page {$a}';
@@ -97,6 +107,7 @@ $string['privacy:metadata:annot:quote'] = 'The text the Annotation highlights.';
 $string['privacy:metadata:annot:timecreated'] = 'When the Annotation was written.';
 $string['privacy:metadata:annot:timemodified'] = 'When the Annotation was last changed.';
 $string['privacy:metadata:annot:userid'] = 'The person who wrote the Annotation.';
+$string['privacy:metadata:core_message'] = 'People are sent notifications when someone replies to their annotations and replies.';
 $string['privacy:metadata:react'] = 'The Reactions people add to Annotations and Replies.';
 $string['privacy:metadata:react:reaction'] = 'The Reaction type chosen.';
 $string['privacy:metadata:react:timecreated'] = 'When the Reaction was added.';

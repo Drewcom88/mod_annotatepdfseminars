@@ -11,6 +11,7 @@
 - Anyone can reply to an Annotation or to a Reply; threads nest without limit, indenting up to three levels, and teachers' replies carry the Teacher badge.
 - Authors edit their comments (shown as edited) and delete their own posts, after confirming; teachers can delete anyone's (new `deleteany` capability). A deleted post with replies leaves a placeholder so the replies stay, and placeholders go once nothing is left beneath them.
 - Anyone can react to Annotations and Replies with the same eight emoji as Forum Reactions: a + button opens the Picker, Chips show counts and the viewer's own Reactions, and hovering or focusing a Chip says who reacted (new `viewreactors` capability). Fully keyboard operable.
+- People are notified (on the web and by email by default) when someone replies to their Annotation or Reply; the notification leads to the Document opened at that Annotation, and can be turned off in notification preferences.
 - Annotations, Replies and Reactions are covered by the Privacy API, logged as events, and included in backups with user data.
 - Backup and restore, and view events.
 - Supports Moodle 4.5 to 5.3.

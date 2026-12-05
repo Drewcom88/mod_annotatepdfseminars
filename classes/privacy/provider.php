@@ -93,6 +93,7 @@ class provider implements
             'reaction' => 'privacy:metadata:react:reaction',
             'timecreated' => 'privacy:metadata:react:timecreated',
         ], 'privacy:metadata:react');
+        $collection->add_subsystem_link('core_message', [], 'privacy:metadata:core_message');
         return $collection;
     }
 

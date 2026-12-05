@@ -100,8 +100,9 @@ const track = (work) => {
  * @param {string} pdfUrl The Document's PDF.
  * @param {string} workerUrl PDF.js's worker script.
  * @param {string[]} reactionTypes The Reaction types' keys, in display order.
+ * @param {number} openAnnotationId An Annotation to open the Document at, or 0 for the first page.
  */
-export const init = async(cmid, documentid, pdfUrl, workerUrl, reactionTypes) => {
+export const init = async(cmid, documentid, pdfUrl, workerUrl, reactionTypes, openAnnotationId) => {
     const root = document.querySelector('[data-region="viewer"]');
     const page = root.querySelector('[data-region="page"]');
     const canvas = root.querySelector('[data-region="canvas"]');
@@ -509,7 +510,12 @@ export const init = async(cmid, documentid, pdfUrl, workerUrl, reactionTypes) =>
         pdf = await pdfjs.getDocument({url: pdfUrl, isEvalSupported: false}).promise;
         previous.addEventListener('click', () => track(() => show(current - 1)));
         next.addEventListener('click', () => track(() => show(current + 1)));
-        await Promise.all([show(1), refreshAnnotations()]);
+        await refreshAnnotations();
+        // Opened from a notification: turn to that Annotation's page, point out its mark and bring its thread into view.
+        const opened = annotations.find(a => a.id === openAnnotationId);
+        selectedId = opened ? opened.id : null;
+        await show(opened ? opened.page : 1);
+        list.querySelector(`[data-region="annotation"][data-id="${selectedId}"]`)?.scrollIntoView({block: 'nearest'});
     } catch (error) {
         status.textContent = await getString('documentcouldnotload', 'mod_annotatepdfseminars');
         Notification.exception(error);

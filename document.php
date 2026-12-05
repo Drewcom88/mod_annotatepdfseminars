@@ -26,6 +26,7 @@ require(__DIR__ . '/../../config.php');
 
 $id = required_param('id', PARAM_INT);
 $documentid = required_param('documentid', PARAM_INT);
+$annotationid = optional_param('annotationid', 0, PARAM_INT);
 
 [$course, $cm] = get_course_and_cm_from_cmid($id, 'annotatepdfseminars');
 require_login($course, true, $cm);
@@ -62,6 +63,7 @@ if (!$pdfurl) {
         $pdfurl->out(false),
         (new moodle_url('/mod/annotatepdfseminars/thirdparty/pdfjs/pdf.worker.min.js'))->out(false),
         array_map(fn($type) => $type->value, \mod_annotatepdfseminars\reaction_type::cases()),
+        $annotationid,
     ]);
 }
 echo $OUTPUT->footer();
