@@ -65,8 +65,11 @@ class documents {
         $document = (object) [
             'activityid' => $this->cm->instance,
             'title' => $title,
-            'sortorder' => 1 + (int) $DB->get_field(self::TABLE, 'COALESCE(MAX(sortorder), 0)',
-                ['activityid' => $this->cm->instance]),
+            'sortorder' => 1 + (int) $DB->get_field(
+                self::TABLE,
+                'COALESCE(MAX(sortorder), 0)',
+                ['activityid' => $this->cm->instance]
+            ),
             'timecreated' => $now,
             'timemodified' => $now,
         ];
@@ -198,8 +201,14 @@ class documents {
                 throw new \moodle_exception('notapdf', 'annotatepdfseminars');
             }
             get_file_storage()->delete_area_files($this->cm->context->id, 'mod_annotatepdfseminars', self::FILEAREA, $id);
-            file_save_draft_area_files($draftitemid, $this->cm->context->id, 'mod_annotatepdfseminars', self::FILEAREA,
-                $id, ['subdirs' => 0, 'maxfiles' => 1]);
+            file_save_draft_area_files(
+                $draftitemid,
+                $this->cm->context->id,
+                'mod_annotatepdfseminars',
+                self::FILEAREA,
+                $id,
+                ['subdirs' => 0, 'maxfiles' => 1]
+            );
         }
         $title = trim($title);
         $DB->update_record(self::TABLE, (object) [
@@ -233,8 +242,12 @@ class documents {
         require_capability('mod/annotatepdfseminars:managedocuments', $this->cm->context);
         $this->get($id);
         // Number every Document by its current place, so earlier Documents stored at the same position sort cleanly.
-        $order = array_map('intval', array_keys($DB->get_records(self::TABLE, ['activityid' => $this->cm->instance],
-            'sortorder, id', 'id')));
+        $order = array_map('intval', array_keys($DB->get_records(
+            self::TABLE,
+            ['activityid' => $this->cm->instance],
+            'sortorder, id',
+            'id'
+        )));
         $from = array_search($id, $order, true);
         $to = $from + ($direction < 0 ? -1 : 1);
         if ($to < 0 || $to >= count($order)) {

@@ -22,7 +22,10 @@
     Example context (json):
     {
         "documents": [
-            {"title": "Chapter four", "url": "https://example.com/mod/annotatepdfseminars/document.php?id=1&documentid=2"}
+            {"id": 2, "title": "Chapter four", "url": "https://example.com/mod/annotatepdfseminars/document.php?id=1&documentid=2",
+             "hidden": true, "canmanage": true, "editurl": "https://example.com/mod/annotatepdfseminars/editdocument.php",
+             "manageurl": "https://example.com/mod/annotatepdfseminars/managedocument.php", "cmid": 1, "sesskey": "abc",
+             "canmoveup": false, "canmovedown": true}
         ],
         "hasdocuments": true,
         "addbutton": ""
@@ -33,8 +36,50 @@
     {{#hasdocuments}}
     <ul class="list-unstyled">
         {{#documents}}
-        <li class="mb-2">
-            <a href="{{url}}">{{#pix}} f/pdf, core {{/pix}}{{title}}</a>
+        <li class="mb-2 mod_annotatepdfseminars-documentrow" data-region="documentrow">
+            <a href="{{url}}">{{#pix}} f/pdf, core {{/pix}}<span data-region="documenttitle">{{title}}</span></a>
+            {{#hidden}}<span class="badge bg-secondary">{{#str}} hiddenfromstudents, mod_annotatepdfseminars {{/str}}</span>{{/hidden}}
+            {{#canmanage}}
+            <span class="mod_annotatepdfseminars-documentactions">
+                <a href="{{editurl}}" class="btn btn-link btn-sm">{{#str}} edit {{/str}}</a>
+                {{#canmoveup}}
+                <form method="post" action="{{manageurl}}" class="mod_annotatepdfseminars-inlineform">
+                    <input type="hidden" name="id" value="{{cmid}}">
+                    <input type="hidden" name="documentid" value="{{id}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="action" value="moveup">
+                    <button type="submit" class="btn btn-link btn-sm">{{#str}} moveup, mod_annotatepdfseminars {{/str}}</button>
+                </form>
+                {{/canmoveup}}
+                {{#canmovedown}}
+                <form method="post" action="{{manageurl}}" class="mod_annotatepdfseminars-inlineform">
+                    <input type="hidden" name="id" value="{{cmid}}">
+                    <input type="hidden" name="documentid" value="{{id}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="action" value="movedown">
+                    <button type="submit" class="btn btn-link btn-sm">{{#str}} movedown, mod_annotatepdfseminars {{/str}}</button>
+                </form>
+                {{/canmovedown}}
+                {{#hidden}}
+                <form method="post" action="{{manageurl}}" class="mod_annotatepdfseminars-inlineform">
+                    <input type="hidden" name="id" value="{{cmid}}">
+                    <input type="hidden" name="documentid" value="{{id}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="action" value="show">
+                    <button type="submit" class="btn btn-link btn-sm">{{#str}} show {{/str}}</button>
+                </form>
+                {{/hidden}}
+                {{^hidden}}
+                <form method="post" action="{{manageurl}}" class="mod_annotatepdfseminars-inlineform">
+                    <input type="hidden" name="id" value="{{cmid}}">
+                    <input type="hidden" name="documentid" value="{{id}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="action" value="hide">
+                    <button type="submit" class="btn btn-link btn-sm">{{#str}} hide {{/str}}</button>
+                </form>
+                {{/hidden}}
+            </span>
+            {{/canmanage}}
         </li>
         {{/documents}}
     </ul>

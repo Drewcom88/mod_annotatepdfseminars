@@ -63,13 +63,35 @@ if (!empty($activity->timeclose)) {
 }
 
 $documents = new \mod_annotatepdfseminars\documents($cm);
+$canmanage = has_capability('mod/annotatepdfseminars:managedocuments', $context);
 $documenturl = '/mod/annotatepdfseminars/document.php';
-$listed = array_map(fn($document) => [
-    'title' => format_string($document->title, true, ['context' => $context]),
-    'url' => (new moodle_url($documenturl, ['id' => $cm->id, 'documentid' => $document->id]))->out(false),
-], $documents->list());
+$all = $documents->list();
+$listed = [];
+foreach ($all as $position => $document) {
+    $entry = [
+        'id' => $document->id,
+        'title' => format_string($document->title, true, ['context' => $context]),
+        'url' => (new moodle_url($documenturl, ['id' => $cm->id, 'documentid' => $document->id]))->out(false),
+        'hidden' => (bool) $document->hidden,
+        'canmanage' => $canmanage,
+    ];
+    if ($canmanage) {
+        $entry += [
+            'editurl' => (new moodle_url(
+                '/mod/annotatepdfseminars/editdocument.php',
+                ['id' => $cm->id, 'documentid' => $document->id]
+            ))->out(false),
+            'manageurl' => (new moodle_url('/mod/annotatepdfseminars/managedocument.php'))->out(false),
+            'cmid' => $cm->id,
+            'sesskey' => sesskey(),
+            'canmoveup' => $position > 0,
+            'canmovedown' => $position < count($all) - 1,
+        ];
+    }
+    $listed[] = $entry;
+}
 $addbutton = '';
-if (has_capability('mod/annotatepdfseminars:managedocuments', $context)) {
+if ($canmanage) {
     $addbutton = $OUTPUT->render(new single_button(
         new moodle_url('/mod/annotatepdfseminars/adddocument.php', ['id' => $cm->id]),
         get_string('adddocument', 'annotatepdfseminars'),

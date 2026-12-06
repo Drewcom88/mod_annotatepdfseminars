@@ -64,6 +64,9 @@ class behat_mod_annotatepdfseminars extends behat_base {
             new behat_component_named_selector('Reply', [
                 ".//*[@data-region='reply'][./*[@data-region='replybody']//*[@data-region='author'][normalize-space(.)=%locator%]]",
             ]),
+            new behat_component_named_selector('Document in the list', [
+                ".//*[@data-region='documentrow'][.//*[@data-region='documenttitle'][normalize-space(.)=%locator%]]",
+            ]),
             new behat_component_named_selector('Page group', [
                 ".//*[@data-region='pagegroup'][./*[@data-region='pageheading'][starts-with(normalize-space(.), %locator%)]]",
             ]),

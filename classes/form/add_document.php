@@ -21,7 +21,9 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * Form for adding a Document to an Activity.
+ * Form for adding a Document to an Activity, or editing one.
+ *
+ * Custom data: cmid; and when editing, documentid and canreplace (whether its PDF may still be replaced).
  *
  * @package    mod_annotatepdfseminars
  * @copyright  2026 Obline Education <https://obline.org>
@@ -36,20 +38,38 @@ class add_document extends \moodleform {
 
         $mform->addElement('hidden', 'id', $this->_customdata['cmid']);
         $mform->setType('id', PARAM_INT);
+        $editing = !empty($this->_customdata['documentid']);
+        if ($editing) {
+            $mform->addElement('hidden', 'documentid', $this->_customdata['documentid']);
+            $mform->setType('documentid', PARAM_INT);
+        }
 
         $mform->addElement('text', 'title', get_string('documenttitle', 'annotatepdfseminars'), ['size' => 64]);
         $mform->setType('title', PARAM_TEXT);
         $mform->addRule('title', get_string('maximumchars', '', 255), 'maxlength', 255, 'client');
         $mform->addHelpButton('title', 'documenttitle', 'annotatepdfseminars');
 
-        $mform->addElement(
-            'filemanager',
-            'pdf',
-            get_string('documentpdf', 'annotatepdfseminars'),
-            null,
-            ['subdirs' => 0, 'maxfiles' => 1, 'accepted_types' => ['.pdf']]
-        );
-        $mform->addRule('pdf', null, 'required', null, 'client');
+        if ($editing && empty($this->_customdata['canreplace'])) {
+            $mform->addElement(
+                'static',
+                'pdflocked',
+                get_string('documentpdf', 'annotatepdfseminars'),
+                get_string('pdflocked', 'annotatepdfseminars')
+            );
+        } else {
+            $mform->addElement(
+                'filemanager',
+                'pdf',
+                get_string('documentpdf', 'annotatepdfseminars'),
+                null,
+                ['subdirs' => 0, 'maxfiles' => 1, 'accepted_types' => ['.pdf']]
+            );
+            if (!$editing) {
+                $mform->addRule('pdf', null, 'required', null, 'client');
+            } else {
+                $mform->addHelpButton('pdf', 'replacepdf', 'annotatepdfseminars');
+            }
+        }
 
         $this->add_action_buttons();
     }

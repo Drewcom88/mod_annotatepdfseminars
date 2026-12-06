@@ -199,11 +199,13 @@ final class documents_test extends \advanced_testcase {
         $this->setUser($this->student);
         $documents = new documents($this->cm);
 
-        foreach ([
+        foreach (
+            [
             'move' => fn() => $documents->move($ids['Two'], -1),
             'hide' => fn() => $documents->set_hidden($ids['One'], true),
             'rename' => fn() => $documents->update($ids['One'], 'Mine now', null),
-        ] as $name => $change) {
+            ] as $name => $change
+        ) {
             try {
                 $change();
                 $this->fail("A student could {$name} a Document.");

@@ -81,7 +81,14 @@ final class pluginfile_test extends \advanced_testcase {
         (new documents($this->cm))->set_hidden($this->document->id, true);
         $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
 
-        $this->assertFalse(\annotatepdfseminars_pluginfile($this->course, $this->cm, $this->cm->context, documents::FILEAREA,
-            [$this->document->id, 'reading.pdf'], false, ['dontdie' => true]));
+        $this->assertFalse(\annotatepdfseminars_pluginfile(
+            $this->course,
+            $this->cm,
+            $this->cm->context,
+            documents::FILEAREA,
+            [$this->document->id, 'reading.pdf'],
+            false,
+            ['dontdie' => true]
+        ));
     }
 }

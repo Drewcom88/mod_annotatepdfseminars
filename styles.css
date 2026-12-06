@@ -313,3 +313,10 @@
 .mod_annotatepdfseminars-chip[aria-disabled="true"] {
     cursor: default;
 }
+
+.mod_annotatepdfseminars-documentactions,
+.mod_annotatepdfseminars-inlineform {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+}

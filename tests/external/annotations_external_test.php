@@ -274,10 +274,12 @@ final class annotations_external_test extends \advanced_testcase {
         (new \mod_annotatepdfseminars\documents($cm))->set_hidden($this->document->id, true);
         $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
 
-        foreach ([
+        foreach (
+            [
             'get_annotations' => fn() => get_annotations::execute($this->activity->cmid, $this->document->id),
             'add_annotation' => fn() => $this->add($this->activity->cmid, $this->document->id),
-        ] as $name => $call) {
+            ] as $name => $call
+        ) {
             try {
                 $call();
                 $this->fail("{$name} reached a hidden Document.");

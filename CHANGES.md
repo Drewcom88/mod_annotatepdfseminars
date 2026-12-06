@@ -5,6 +5,7 @@
 - Seminar reading activity, with a name, a description and an optional closing date.
 - New activities are completed manually by default; teachers can instead require a number of Replies (2 offered), which counts only Replies that still stand.
 - Teachers add PDF Documents to an activity; everyone sees the list and reads a Document page by page in the browser (PDF.js 3.11, with script evaluation disabled).
+- Teachers rename, reorder (Move up / Move down) and hide Documents; hidden Documents, their PDFs and annotations are kept from students. A Document's PDF can be replaced only until someone annotates it.
 - Anyone in the activity highlights a passage and comments on it; everyone sees the marks and a sidebar of Annotations under their authors' names, with a Teacher badge for teachers (new `annotate` and `showasteacher` capabilities).
 - Anyone can also mark an Area: a box drawn on a page with the mouse, or moved and resized with the keyboard, for figures, tables and scanned pages.
 - The sidebar lists Annotations by page in reading order and follows the page being read; a switch lists the newest first, and each entry can turn to its page and point out its mark.
