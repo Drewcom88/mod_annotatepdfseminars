@@ -82,6 +82,7 @@ class mod_annotatepdfseminars_generator extends testing_module_generator {
 
         $previoususer = $USER;
         $this->set_user(core_user::get_user($record['userid'], '*', MUST_EXIST));
+        $reopen = $this->reopen($cm);
         try {
             $annotations = new \mod_annotatepdfseminars\annotations($cm, $record['documentid']);
             return $record['quote'] === ''
@@ -89,6 +90,7 @@ class mod_annotatepdfseminars_generator extends testing_module_generator {
                 : $annotations->add_highlight((int) $record['page'], [$box], $record['quote'], $record['comment']);
         } finally {
             $this->set_user($previoususer);
+            $reopen();
         }
     }
 
@@ -112,11 +114,13 @@ class mod_annotatepdfseminars_generator extends testing_module_generator {
 
         $previoususer = $USER;
         $this->set_user(core_user::get_user($record['userid'], '*', MUST_EXIST));
+        $reopen = $this->reopen($cm);
         try {
             return (new \mod_annotatepdfseminars\replies($cm, $record['annotationid']))
                 ->add($record['comment'], $record['parentid'] ?: null);
         } finally {
             $this->set_user($previoususer);
+            $reopen();
         }
     }
 
@@ -140,11 +144,27 @@ class mod_annotatepdfseminars_generator extends testing_module_generator {
 
         $previoususer = $USER;
         $this->set_user(core_user::get_user($record['userid'], '*', MUST_EXIST));
+        $reopen = $this->reopen($cm);
         try {
             $reactions = new \mod_annotatepdfseminars\reactions($cm);
             return $reactions->toggle('annotation', $record['annotationid'], $record['reaction']);
         } finally {
             $this->set_user($previoususer);
+            $reopen();
         }
+    }
+
+    /**
+     * Lift an Activity's Closing date while test data is written, as if it had been written before the close.
+     *
+     * @param cm_info $cm The Activity's course module.
+     * @return callable Restores the Closing date.
+     */
+    private function reopen(cm_info $cm): callable {
+        global $DB;
+
+        $timeclose = $DB->get_field('annotatepdfseminars', 'timeclose', ['id' => $cm->instance]);
+        $DB->set_field('annotatepdfseminars', 'timeclose', 0, ['id' => $cm->instance]);
+        return fn() => $DB->set_field('annotatepdfseminars', 'timeclose', $timeclose, ['id' => $cm->instance]);
     }
 }

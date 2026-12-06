@@ -45,13 +45,22 @@ $PAGE->activityheader->disable();
 $PAGE->navbar->add($title);
 
 echo $OUTPUT->header();
+$closed = \mod_annotatepdfseminars\closing::is_closed($cm);
+$timeclose = \mod_annotatepdfseminars\closing::time($cm);
+if ($timeclose) {
+    echo $OUTPUT->notification(
+        get_string($closed ? 'closed' : 'closeson', 'annotatepdfseminars', userdate($timeclose)),
+        \core\output\notification::NOTIFY_INFO,
+        false
+    );
+}
 if (!$pdfurl) {
     echo $OUTPUT->notification(get_string('documentmissing', 'annotatepdfseminars'), \core\output\notification::NOTIFY_ERROR);
 } else {
     echo $OUTPUT->render_from_template('mod_annotatepdfseminars/viewer', [
         'backurl' => (new moodle_url('/mod/annotatepdfseminars/view.php', ['id' => $cm->id]))->out(false),
         'activityname' => format_string($cm->name, true, ['context' => $context]),
-        'canannotate' => has_capability('mod/annotatepdfseminars:annotate', $context),
+        'canannotate' => !$closed && has_capability('mod/annotatepdfseminars:annotate', $context),
         'candeleteany' => has_capability('mod/annotatepdfseminars:deleteany', $context),
     ]);
     // PDF.js's UMD build defines itself as a named RequireJS module; tell RequireJS where to find it.

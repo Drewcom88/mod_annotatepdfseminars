@@ -2,7 +2,7 @@
 
 ## 0.1.0 (unreleased)
 
-- Seminar reading activity, with a name, a description and an optional closing date.
+- Seminar reading activity, with a name, a description and an optional closing date. After the closing date the activity is read-only: no one adds, edits or reacts, and only teachers can still delete posts.
 - New activities are completed manually by default; teachers can instead require a number of Replies (2 offered), which counts only Replies that still stand.
 - Teachers add PDF Documents to an activity; everyone sees the list and reads a Document page by page in the browser (PDF.js 3.11, with script evaluation disabled).
 - Teachers rename, reorder (Move up / Move down) and hide Documents; hidden Documents, their PDFs and annotations are kept from students. A Document's PDF can be replaced only until someone annotates it.
