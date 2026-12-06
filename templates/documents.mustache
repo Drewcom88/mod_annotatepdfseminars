@@ -40,7 +40,7 @@
             <a href="{{url}}">{{#pix}} f/pdf, core {{/pix}}<span data-region="documenttitle">{{title}}</span></a>
             {{#hidden}}<span class="badge bg-secondary">{{#str}} hiddenfromstudents, mod_annotatepdfseminars {{/str}}</span>{{/hidden}}
             {{#canmanage}}
-            <span class="mod_annotatepdfseminars-documentactions">
+            <div class="mod_annotatepdfseminars-documentactions">
                 <a href="{{editurl}}" class="btn btn-link btn-sm">{{#str}} edit {{/str}}</a>
                 {{#canmoveup}}
                 <form method="post" action="{{manageurl}}" class="mod_annotatepdfseminars-inlineform">
@@ -78,7 +78,7 @@
                     <button type="submit" class="btn btn-link btn-sm">{{#str}} hide {{/str}}</button>
                 </form>
                 {{/hidden}}
-            </span>
+            </div>
             {{/canmanage}}
         </li>
         {{/documents}}
