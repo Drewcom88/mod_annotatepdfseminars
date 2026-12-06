@@ -98,6 +98,7 @@ $string['notyours'] = 'Only its author can edit this.';
 $string['pagenavigation'] = 'Page navigation';
 $string['pagex'] = 'Page {$a}';
 $string['pagexofy'] = 'Page {$a->page} of {$a->pages}';
+$string['pdflocked'] = 'This Document has annotations, so its PDF can\'t be replaced. Add a new Document and hide this one instead.';
 $string['pluginadministration'] = 'Seminar reading administration';
 $string['pluginname'] = 'Seminar reading';
 $string['postreply'] = 'Post reply';

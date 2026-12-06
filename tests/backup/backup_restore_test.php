@@ -282,4 +282,25 @@ final class backup_restore_test extends \advanced_testcase {
         $this->assertTrue($annotationchips[0]['reacted']);
         $this->assertSame(['thinking'], array_column($replychips, 'type'));
     }
+
+    public function test_document_order_and_hiding_are_restored(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $activity = $this->getDataGenerator()->create_module('annotatepdfseminars', ['course' => $course->id]);
+        $cm = get_fast_modinfo($course)->get_cm($activity->cmid);
+        $plugingenerator = $this->getDataGenerator()->get_plugin_generator('mod_annotatepdfseminars');
+        $plugingenerator->create_document(['cmid' => $cm->id, 'title' => 'One']);
+        $two = $plugingenerator->create_document(['cmid' => $cm->id, 'title' => 'Two']);
+        $documents = new \mod_annotatepdfseminars\documents($cm);
+        $documents->move($two->id, -1);
+        $documents->set_hidden($two->id, true);
+
+        $target = $this->getDataGenerator()->create_course();
+        $restoredcmid = $this->backup_and_restore($activity->cmid, $target->id);
+        $restored = (new \mod_annotatepdfseminars\documents(get_fast_modinfo($target)->get_cm($restoredcmid)))->list();
+
+        $this->assertSame(['Two', 'One'], array_column($restored, 'title'));
+        $this->assertEquals([1, 0], array_column($restored, 'hidden'));
+    }
 }

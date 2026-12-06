@@ -75,4 +75,13 @@ final class pluginfile_test extends \advanced_testcase {
             ['dontdie' => true]
         );
     }
+
+    public function test_a_hidden_documents_pdf_is_refused_to_students(): void {
+        $this->setAdminUser();
+        (new documents($this->cm))->set_hidden($this->document->id, true);
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
+
+        $this->assertFalse(\annotatepdfseminars_pluginfile($this->course, $this->cm, $this->cm->context, documents::FILEAREA,
+            [$this->document->id, 'reading.pdf'], false, ['dontdie' => true]));
+    }
 }

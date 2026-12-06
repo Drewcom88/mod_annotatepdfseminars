@@ -267,4 +267,23 @@ final class annotations_external_test extends \advanced_testcase {
         $this->expectException(\dml_missing_record_exception::class);
         toggle_reaction::execute($other->cmid, 'annotation', $annotation['id'], 'heart');
     }
+
+    public function test_a_hidden_documents_annotations_are_refused_to_students(): void {
+        $this->setAdminUser();
+        $cm = get_fast_modinfo($this->course)->get_cm($this->activity->cmid);
+        (new \mod_annotatepdfseminars\documents($cm))->set_hidden($this->document->id, true);
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
+
+        foreach ([
+            'get_annotations' => fn() => get_annotations::execute($this->activity->cmid, $this->document->id),
+            'add_annotation' => fn() => $this->add($this->activity->cmid, $this->document->id),
+        ] as $name => $call) {
+            try {
+                $call();
+                $this->fail("{$name} reached a hidden Document.");
+            } catch (\dml_missing_record_exception $e) {
+                $this->assertInstanceOf(\dml_missing_record_exception::class, $e);
+            }
+        }
+    }
 }

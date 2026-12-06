@@ -39,7 +39,7 @@ class backup_annotatepdfseminars_activity_structure_step extends backup_activity
         );
 
         $documents = new backup_nested_element('documents');
-        $document = new backup_nested_element('document', ['id'], ['title', 'sortorder', 'timecreated', 'timemodified']);
+        $document = new backup_nested_element('document', ['id'], ['title', 'sortorder', 'hidden', 'timecreated', 'timemodified']);
         $annotations = new backup_nested_element('annotations');
         $annotation = new backup_nested_element(
             'annotation',

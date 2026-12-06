@@ -177,6 +177,12 @@ function annotatepdfseminars_pluginfile(
 
     $documentid = (int) array_shift($args);
     $filename = array_pop($args);
+    try {
+        // Hidden Documents are served only to people who can manage Documents.
+        (new \mod_annotatepdfseminars\documents(cm_info::create($cm)))->get($documentid);
+    } catch (dml_missing_record_exception $e) {
+        return false;
+    }
     $file = get_file_storage()->get_file($context->id, 'mod_annotatepdfseminars', $filearea, $documentid, '/', $filename);
     if (!$file || $file->is_directory()) {
         return false;
