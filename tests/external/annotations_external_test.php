@@ -288,4 +288,18 @@ final class annotations_external_test extends \advanced_testcase {
             }
         }
     }
+
+    public function test_a_closed_activity_refuses_new_annotations_through_the_web_service(): void {
+        global $DB;
+        $DB->set_field('annotatepdfseminars', 'timeclose', time() - DAYSECS, ['id' => $this->activity->id]);
+        rebuild_course_cache($this->course->id, true);
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
+
+        try {
+            $this->add($this->activity->cmid, $this->document->id);
+            $this->fail('An annotation was added to a closed activity.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('activityclosed', $e->errorcode);
+        }
+    }
 }

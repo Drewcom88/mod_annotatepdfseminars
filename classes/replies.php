@@ -88,6 +88,7 @@ class replies {
         global $DB, $USER;
 
         require_capability('mod/annotatepdfseminars:annotate', $this->cm->context);
+        closing::require_open($this->cm);
         $comment = trim($comment);
         if ($comment === '') {
             throw new \moodle_exception('commentrequired', 'annotatepdfseminars');
@@ -134,6 +135,7 @@ class replies {
         if ($record->userid != $USER->id) {
             throw new \moodle_exception('notyours', 'annotatepdfseminars');
         }
+        closing::require_open($this->cm);
         $comment = trim($comment);
         if ($comment === '') {
             throw new \moodle_exception('commentrequired', 'annotatepdfseminars');
@@ -166,6 +168,7 @@ class replies {
         } else {
             require_capability('mod/annotatepdfseminars:annotate', $this->cm->context);
         }
+        closing::require_open_for_deleting($this->cm);
         self::delete_or_keep_as_placeholder($id);
         $this->log(event\reply_deleted::class, $id);
         $this->update_completion((int) $record->userid);

@@ -116,6 +116,7 @@ class annotations {
         global $DB, $USER;
 
         require_capability('mod/annotatepdfseminars:annotate', $this->cm->context);
+        closing::require_open($this->cm);
         if ($page < 1) {
             throw new \invalid_parameter_exception('A mark must be on a page.');
         }
@@ -165,6 +166,7 @@ class annotations {
         if ($record->userid != $USER->id) {
             throw new \moodle_exception('notyours', 'annotatepdfseminars');
         }
+        closing::require_open($this->cm);
         $comment = trim($comment);
         if ($comment === '') {
             throw new \moodle_exception('commentrequired', 'annotatepdfseminars');
@@ -201,6 +203,7 @@ class annotations {
         } else {
             require_capability('mod/annotatepdfseminars:annotate', $this->cm->context);
         }
+        closing::require_open_for_deleting($this->cm);
         self::delete_or_keep_as_placeholder($id);
         $this->log(event\annotation_deleted::class, $id);
     }

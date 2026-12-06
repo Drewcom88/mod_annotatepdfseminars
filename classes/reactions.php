@@ -56,6 +56,7 @@ class reactions {
         global $DB, $USER;
 
         require_capability('mod/annotatepdfseminars:annotate', $this->cm->context);
+        closing::require_open($this->cm);
         if (reaction_type::tryFrom($reaction) === null) {
             throw new \invalid_parameter_exception('Unknown Reaction type.');
         }

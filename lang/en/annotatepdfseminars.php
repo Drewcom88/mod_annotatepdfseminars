@@ -24,6 +24,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['activityclosed'] = 'This Seminar reading closed on {$a}, so annotations, replies and reactions can no longer be added or changed.';
 $string['adddocument'] = 'Add a Document';
 $string['addreaction'] = 'Add reaction';
 $string['annotate'] = 'Annotate';
