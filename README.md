@@ -1,6 +1,6 @@
 # Seminar reading (mod_annotatepdfseminars)
 
-[![Moodle Plugin CI](https://github.com/Drewcom88/moodle-mod_annotatepdfseminars/actions/workflows/ci.yml/badge.svg)](https://github.com/Drewcom88/moodle-mod_annotatepdfseminars/actions/workflows/ci.yml)
+[![Moodle Plugin CI](https://github.com/Drewcom88/mod_annotatepdfseminars/actions/workflows/ci.yml/badge.svg)](https://github.com/Drewcom88/mod_annotatepdfseminars/actions/workflows/ci.yml)
 
 A Moodle activity in which a teacher sets one or more PDF readings and students annotate them before a seminar, discussing passages with each other in the margin.
 
