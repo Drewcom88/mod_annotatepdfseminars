@@ -77,12 +77,13 @@ final class pluginfile_test extends \advanced_testcase {
     }
 
     public function test_a_hidden_documents_pdf_is_refused_to_students(): void {
-        // A welcome email would set up the page's theme, after which require_login() cannot set the course.
-        set_config('sendcoursewelcomemessage', 0, 'enrol_manual');
+        global $PAGE;
         $this->setAdminUser();
         (new documents($this->cm))->set_hidden($this->document->id, true);
         $student = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
         $this->setUser($student);
+        // Enrolling may send a welcome email, which sets up this page's theme; the student's request starts afresh.
+        $PAGE = new \moodle_page();
         // Course module details, such as whether it is visible, are worked out per user: fetch them for the student.
         $cm = get_fast_modinfo($this->course->id, $student->id)->get_cm($this->cm->id);
 
