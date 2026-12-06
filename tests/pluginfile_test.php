@@ -81,12 +81,15 @@ final class pluginfile_test extends \advanced_testcase {
         set_config('sendcoursewelcomemessage', 0, 'enrol_manual');
         $this->setAdminUser();
         (new documents($this->cm))->set_hidden($this->document->id, true);
-        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
+        $student = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        $this->setUser($student);
+        // Course module details, such as whether it is visible, are worked out per user: fetch them for the student.
+        $cm = get_fast_modinfo($this->course->id, $student->id)->get_cm($this->cm->id);
 
         $this->assertFalse(\annotatepdfseminars_pluginfile(
             $this->course,
-            $this->cm,
-            $this->cm->context,
+            $cm,
+            $cm->context,
             documents::FILEAREA,
             [$this->document->id, 'reading.pdf'],
             false,
