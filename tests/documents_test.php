@@ -215,4 +215,60 @@ final class documents_test extends \advanced_testcase {
         }
         $this->assertSame(['One', 'Two'], $this->listed_titles());
     }
+
+    public function test_a_teacher_deletes_a_document_while_it_has_no_annotations(): void {
+        $ids = $this->add_documents('One', 'Two', 'Three');
+        $documents = new documents($this->cm);
+        $this->assertTrue($documents->can_delete($ids['Two']));
+
+        $sink = $this->redirectEvents();
+        $documents->delete($ids['Two']);
+        $events = $sink->get_events();
+        $sink->close();
+
+        $this->assertSame(['One', 'Three'], $this->listed_titles());
+        $this->assertSame([], get_file_storage()->get_area_files(
+            $this->cm->context->id,
+            'mod_annotatepdfseminars',
+            documents::FILEAREA,
+            $ids['Two'],
+            'id',
+            false
+        ));
+        $this->assertCount(1, $events);
+        $event = reset($events);
+        $this->assertInstanceOf(event\document_deleted::class, $event);
+        $this->assertEquals($ids['Two'], $event->objectid);
+        $this->assertEquals($this->cm->context, $event->get_context());
+        $this->assertNotEmpty($event->get_description());
+    }
+
+    public function test_a_document_with_annotations_cannot_be_deleted(): void {
+        global $DB;
+        $ids = $this->add_documents('One');
+        $generator = $this->getDataGenerator()->get_plugin_generator('mod_annotatepdfseminars');
+        $annotationid = $generator->create_annotation(
+            ['documentid' => $ids['One'], 'userid' => $this->student->id, 'comment' => 'Kept.']
+        );
+        // Even a placeholder, kept for its Replies, counts.
+        $DB->set_field(annotations::TABLE, 'deleted', 1, ['id' => $annotationid]);
+        $documents = new documents($this->cm);
+        $this->assertFalse($documents->can_delete($ids['One']));
+
+        try {
+            $documents->delete($ids['One']);
+            $this->fail('A Document with annotations was deleted.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('documenthasannotations', $e->errorcode);
+        }
+        $this->assertSame(['One'], $this->listed_titles());
+    }
+
+    public function test_a_student_cannot_delete_a_document(): void {
+        $ids = $this->add_documents('One');
+        $this->setUser($this->student);
+
+        $this->expectException(\required_capability_exception::class);
+        (new documents($this->cm))->delete($ids['One']);
+    }
 }

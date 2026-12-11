@@ -86,6 +86,7 @@ foreach ($all as $position => $document) {
             'sesskey' => sesskey(),
             'canmoveup' => $position > 0,
             'canmovedown' => $position < count($all) - 1,
+            'candelete' => $documents->can_delete($document->id),
         ];
     }
     $listed[] = $entry;

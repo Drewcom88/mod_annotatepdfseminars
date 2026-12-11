@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Move a Document up or down the list, or hide or show it.
+ * Move a Document up or down the list, hide or show it, or delete it after confirmation.
  *
  * @package    mod_annotatepdfseminars
  * @copyright  2026 Obline Education <https://obline.org>
@@ -27,6 +27,7 @@ require(__DIR__ . '/../../config.php');
 $id = required_param('id', PARAM_INT);
 $documentid = required_param('documentid', PARAM_INT);
 $action = required_param('action', PARAM_ALPHA);
+$confirm = optional_param('confirm', 0, PARAM_BOOL);
 
 [$course, $cm] = get_course_and_cm_from_cmid($id, 'annotatepdfseminars');
 require_login($course, false, $cm);
@@ -34,6 +35,37 @@ require_sesskey();
 $PAGE->set_url('/mod/annotatepdfseminars/managedocument.php', ['id' => $cm->id]);
 
 $documents = new \mod_annotatepdfseminars\documents($cm);
+$activityurl = new moodle_url('/mod/annotatepdfseminars/view.php', ['id' => $cm->id]);
+
+if ($action === 'delete') {
+    $document = $documents->get($documentid);
+    $title = format_string($document->title, true, ['context' => $cm->context]);
+    if (!$confirm) {
+        require_capability('mod/annotatepdfseminars:managedocuments', $cm->context);
+        $PAGE->set_title(get_string('deletedocument', 'annotatepdfseminars'));
+        $PAGE->set_heading(format_string($course->fullname));
+        $PAGE->activityheader->disable();
+        echo $OUTPUT->header();
+        echo $OUTPUT->confirm(
+            get_string('deletedocumentconfirm', 'annotatepdfseminars', $title),
+            new moodle_url(
+                '/mod/annotatepdfseminars/managedocument.php',
+                ['id' => $cm->id, 'documentid' => $documentid, 'action' => 'delete', 'confirm' => 1, 'sesskey' => sesskey()]
+            ),
+            $activityurl
+        );
+        echo $OUTPUT->footer();
+        die();
+    }
+    $documents->delete($documentid);
+    redirect(
+        $activityurl,
+        get_string('documentdeleted', 'annotatepdfseminars', $title),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
+}
+
 match ($action) {
     'moveup' => $documents->move($documentid, -1),
     'movedown' => $documents->move($documentid, 1),
@@ -41,4 +73,4 @@ match ($action) {
     'show' => $documents->set_hidden($documentid, false),
     default => throw new moodle_exception('invalidaction', 'error'),
 };
-redirect(new moodle_url('/mod/annotatepdfseminars/view.php', ['id' => $cm->id]));
+redirect($activityurl);

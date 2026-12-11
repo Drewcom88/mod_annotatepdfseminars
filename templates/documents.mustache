@@ -25,7 +25,7 @@
             {"id": 2, "title": "Chapter four", "url": "https://example.com/mod/annotatepdfseminars/document.php?id=1&documentid=2",
              "hidden": true, "canmanage": true, "editurl": "https://example.com/mod/annotatepdfseminars/editdocument.php",
              "manageurl": "https://example.com/mod/annotatepdfseminars/managedocument.php", "cmid": 1, "sesskey": "abc",
-             "canmoveup": false, "canmovedown": true}
+             "canmoveup": false, "canmovedown": true, "candelete": true}
         ],
         "hasdocuments": true,
         "addbutton": ""
@@ -78,6 +78,15 @@
                     <button type="submit" class="btn btn-link btn-sm">{{#str}} hide {{/str}}</button>
                 </form>
                 {{/hidden}}
+                {{#candelete}}
+                <form method="post" action="{{manageurl}}" class="mod_annotatepdfseminars-inlineform">
+                    <input type="hidden" name="id" value="{{cmid}}">
+                    <input type="hidden" name="documentid" value="{{id}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="action" value="delete">
+                    <button type="submit" class="btn btn-link btn-sm text-danger">{{#str}} delete {{/str}}</button>
+                </form>
+                {{/candelete}}
             </div>
             {{/canmanage}}
         </li>

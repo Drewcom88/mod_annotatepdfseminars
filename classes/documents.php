@@ -231,6 +231,38 @@ class documents {
     }
 
     /**
+     * Whether a Document can be deleted: only while it has no Annotations, not even placeholders.
+     *
+     * @param int $id The Document's id.
+     * @return bool
+     */
+    public function can_delete(int $id): bool {
+        return $this->can_replace_pdf($id);
+    }
+
+    /**
+     * Delete a Document and its PDF, while no one has annotated it.
+     *
+     * @param int $id The Document's id.
+     */
+    public function delete(int $id): void {
+        global $DB;
+
+        require_capability('mod/annotatepdfseminars:managedocuments', $this->cm->context);
+        $document = $this->get($id);
+        if (!$this->can_delete($id)) {
+            throw new \moodle_exception('documenthasannotations', 'annotatepdfseminars');
+        }
+        get_file_storage()->delete_area_files($this->cm->context->id, 'mod_annotatepdfseminars', self::FILEAREA, $id);
+        $DB->delete_records(self::TABLE, ['id' => $id]);
+        event\document_deleted::create([
+            'objectid' => $id,
+            'context' => $this->cm->context,
+            'other' => ['title' => $document->title],
+        ])->trigger();
+    }
+
+    /**
      * Move a Document one place earlier or later in the list.
      *
      * @param int $id The Document's id.

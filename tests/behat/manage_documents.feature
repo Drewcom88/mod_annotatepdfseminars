@@ -51,3 +51,19 @@ Feature: Manage Documents
     And I am on the "Week 3" "annotatepdfseminars activity" page
     And I click on "Edit" "link" in the "Chapter four" "mod_annotatepdfseminars > Document in the list"
     And I should see "This Document has annotations, so its PDF can't be replaced."
+
+  Scenario: A teacher deletes a Document no one has annotated
+    Given the following "mod_annotatepdfseminars > annotations" exist:
+      | document     | user     | page | comment         |
+      | Chapter four | student1 | 1    | Why start here? |
+    When I am on the "Week 3" "annotatepdfseminars activity" page logged in as teacher1
+    Then "Delete" "button" should not exist in the "Chapter four" "mod_annotatepdfseminars > Document in the list"
+    And I click on "Delete" "button" in the "Chapter five" "mod_annotatepdfseminars > Document in the list"
+    And I should see "Delete Chapter five? This cannot be undone."
+    And I press "Cancel"
+    And I should see "Chapter five"
+    And I click on "Delete" "button" in the "Chapter five" "mod_annotatepdfseminars > Document in the list"
+    And I press "Continue"
+    And I should see "Deleted \"Chapter five\"."
+    And "Chapter four" "mod_annotatepdfseminars > Document in the list" should exist
+    And "Chapter five" "mod_annotatepdfseminars > Document in the list" should not exist
