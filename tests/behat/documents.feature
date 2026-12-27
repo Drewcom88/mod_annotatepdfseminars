@@ -34,6 +34,7 @@ Feature: Add and open Documents
     And I should not see "Add a Document"
     And I click on "Chapter four" "link"
     And I should see "Chapter four" in the "page-header" "region"
+    And "//h2[normalize-space(.)='Chapter four']" "xpath_element" should exist
     And I should see "Page 1 of 2"
     And I press "Next page"
     And I should see "Page 2 of 2"

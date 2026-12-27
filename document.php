@@ -40,8 +40,14 @@ $pdfurl = $documents->pdf_url($document);
 
 $PAGE->set_url('/mod/annotatepdfseminars/document.php', ['id' => $cm->id, 'documentid' => $document->id]);
 $PAGE->set_title($title);
-$PAGE->set_heading($title);
-$PAGE->activityheader->disable();
+$PAGE->set_heading(format_string($course->fullname));
+// Themes keep the Activity's name as the page's main heading; the Document's title goes beneath it, as core does
+// for an activity's sub-pages.
+$PAGE->activityheader->set_attrs([
+    'title' => $title,
+    'description' => '',
+    'hidecompletion' => true,
+]);
 $PAGE->navbar->add($title);
 
 echo $OUTPUT->header();
